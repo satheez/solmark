@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-green" alt="MIT licence"></a>
 </p>
 
-> **Status:** early version. Tamil spell check is confirmed working on a Mac running macOS 26 after installing and ticking Tamil under Spelling → Set Up.
+> **Status:** early version. Tamil spell check is confirmed working on a real Mac after installing and ticking Tamil under Spelling → Set Up.
 
 ## Why Solmark
 
