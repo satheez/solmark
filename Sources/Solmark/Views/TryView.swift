@@ -13,44 +13,46 @@ struct TryView: View {
     @State private var checkedText: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            PageHeader(
-                title: "Try it",
-                subtitle: "Type or paste Tamil here. The red underlines come from macOS itself, so you'll see the "
-                    + "same ones in Mail, Notes, Pages and Safari. Right-click a word for suggestions.")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                PageHeader(
+                    title: "Try it",
+                    subtitle: "Type or paste Tamil here. The red underlines come from macOS itself, so you'll see the "
+                        + "same ones in Mail, Notes, Pages and Safari. Right-click a word for suggestions.")
 
-            if model.systemLanguageCode == nil {
-                notLoaded
-            }
-
-            SpellTextView(text: $text)
-                .frame(minHeight: 150, maxHeight: 260)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.15)))
-
-            HStack {
-                Button("Check Spelling") { runCheck() }
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(model.systemLanguageCode == nil)
-                Button("Sample Text") {
-                    text = TryView.sample
-                    clearResults()
+                if model.systemLanguageCode == nil {
+                    notLoaded
                 }
-                Button("Clear") {
-                    text = ""
-                    clearResults()
-                }
-                Spacer()
-                if let summary { Text(summary).foregroundStyle(.secondary) }
-            }
 
-            if checkedText != nil {
-                results
+                SpellTextView(text: $text)
+                    .frame(height: 200)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.15)))
+
+                HStack {
+                    Button("Check Spelling") { runCheck() }
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(model.systemLanguageCode == nil)
+                    Button("Sample Text") {
+                        text = TryView.sample
+                        clearResults()
+                    }
+                    Button("Clear") {
+                        text = ""
+                        clearResults()
+                    }
+                    Spacer()
+                    if let summary { Text(summary).foregroundStyle(.secondary) }
+                }
+
+                if checkedText != nil {
+                    results
+                }
             }
+            .padding(28)
+            .frame(maxWidth: 820, alignment: .leading)
         }
-        .padding(28)
-        .frame(maxWidth: 820, alignment: .leading)
         .onChange(of: text) { _, newValue in
             if newValue != checkedText { clearResults() }
         }

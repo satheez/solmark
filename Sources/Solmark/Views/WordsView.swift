@@ -38,6 +38,7 @@ struct WordsView: View {
                 Button("Remove") { remove(words) }
             }
             .onDeleteCommand { remove(selection) }
+            .frame(minHeight: 180, maxHeight: .infinity)
             .overlay {
                 if model.personal.words.isEmpty {
                     Text("No words yet").foregroundStyle(.secondary)

@@ -10,6 +10,8 @@ struct SolmarkApp: App {
             MainView()
         }
         .defaultSize(width: 860, height: 640)
+        // Let the user size the window, instead of following each page's ideal size.
+        .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .toolbar) { SectionCommands() }
