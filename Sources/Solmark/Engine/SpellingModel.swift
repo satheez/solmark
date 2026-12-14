@@ -48,6 +48,10 @@ final class SpellingModel {
     private(set) var bundledVersion = ""
     /// The language code macOS's spell checker lists for Tamil, once it has found the dictionary.
     private(set) var systemLanguageCode: String?
+    /// The same, from a fresh copy of Solmark, so it sees a dictionary macOS loaded after
+    /// Solmark started. nil until checked, or if macOS doesn't list Tamil.
+    private(set) var freshSystemLanguageCode: String?
+    private(set) var checkingSystem = false
     private(set) var busy = false
     var notice: Notice?
 
@@ -75,10 +79,25 @@ final class SpellingModel {
         state = installer.state()
         personal = installer.loadPersonalWords()
         bundledVersion = (try? BundledDictionary.version(for: language)) ?? ""
-        let code = language.code
-        systemLanguageCode = NSSpellChecker.shared.availableLanguages.first {
-            $0 == code || $0.hasPrefix(code + "_") || $0.hasPrefix(code + "-")
-        }
+        systemLanguageCode = SpellingProbe.match(language.code, in: NSSpellChecker.shared.availableLanguages)
+        Task { await checkSystem() }
+    }
+
+    /// Asks macOS again, in a fresh process, whether it lists Tamil.
+    func checkSystem() async {
+        guard !checkingSystem else { return }
+        checkingSystem = true
+        defer { checkingSystem = false }
+        let languages = await SpellingProbe.freshLanguages() ?? NSSpellChecker.shared.availableLanguages
+        freshSystemLanguageCode = SpellingProbe.match(language.code, in: languages)
+    }
+
+    /// Restarts the spelling service, gives it a moment, then checks again.
+    func restartAndCheck() async {
+        restartSpelling()
+        try? await Task.sleep(for: .seconds(2))
+        refresh()
+        await checkSystem()
     }
 
     // MARK: - Installing
@@ -105,6 +124,14 @@ final class SpellingModel {
             var text = "Tamil spelling is installed, with \(summary.wordCount.formatted()) words."
             if let backup = summary.backedUpTo {
                 text += " The Tamil dictionary that was there before is saved in \(backup.path)."
+            }
+            switch summary.containerCopy {
+            case .failed(let reason):
+                text += " Solmark couldn't put a second copy in the spelling service's own folder (\(reason))."
+            case .skippedOtherDictionary:
+                text += " The spelling service's own folder already has another Tamil dictionary, so Solmark left it."
+            case .notNeeded, .copied:
+                break
             }
             notice = Notice(text: text, isError: false)
         } catch {

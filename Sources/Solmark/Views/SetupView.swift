@@ -57,13 +57,22 @@ struct SetupView: View {
                 Label("Installed. Dictionary version \(version).", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
             }
-            if model.systemLanguageCode == nil {
-                Label("macOS hasn't loaded it yet. Click Restart Spelling, or log out and back in.",
-                      systemImage: "hourglass")
-                    .foregroundStyle(.orange)
-            } else {
+            if model.systemLanguageCode != nil {
                 Label("macOS lists Tamil as a spelling language.", systemImage: "checkmark.circle")
                     .foregroundStyle(.secondary)
+            } else if model.freshSystemLanguageCode != nil {
+                Label("macOS now lists Tamil. Quit and reopen Solmark to use it on the Try page.",
+                      systemImage: "checkmark.circle")
+                    .foregroundStyle(.secondary)
+            } else if model.checkingSystem {
+                Label("Asking macOS whether it lists Tamil…", systemImage: "hourglass")
+                    .foregroundStyle(.secondary)
+            } else {
+                Label("macOS doesn't list Tamil yet. Restart your Mac, then click Check Again. "
+                      + "If it still doesn't, see the troubleshooting tips below.",
+                      systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         case .otherDictionary:
             Text("Your Mac already has a Tamil dictionary that Solmark didn't install. "
@@ -88,11 +97,11 @@ struct SetupView: View {
                         Button("Update") { Task { await model.install() } }
                             .buttonStyle(.borderedProminent)
                     }
-                    Button("Restart Spelling") {
-                        model.restartSpelling()
-                        model.refresh()
-                    }
-                    .help("Makes macOS read the dictionary again")
+                    Button("Restart Spelling") { Task { await model.restartAndCheck() } }
+                        .help("Makes macOS read the dictionary again")
+                    Button("Check Again") { Task { await model.checkSystem() } }
+                        .disabled(model.checkingSystem)
+                        .help("Asks macOS again whether it lists Tamil")
                     Button("Remove…") { confirmRemove = true }
                 case .otherDictionary:
                     Button("Replace with Solmark's Dictionary") { Task { await model.install() } }
@@ -116,8 +125,10 @@ struct SetupView: View {
                     // LocalizedStringKey, so the **bold** markers are drawn as bold.
                     Text(LocalizedStringKey(
                         "Open **Keyboard** settings. Under **Text Input**, click **Edit…** next to Input Sources. "
-                        + "Set **Spelling** to **Automatic by Language**, so your Mac picks Tamil when you type Tamil. "
-                        + "Or choose **Set Up…** in that menu, tick Tamil, and pick it by hand."))
+                        + "Open the **Spelling** menu and choose **Set Up…**. Tick **Tamil** (it may show as "
+                        + "**ta** or **தமிழ்**), then click **Done**. Then choose **Automatic by Language** in the "
+                        + "same menu, or choose Tamil itself if Automatic doesn't pick it up. "
+                        + "Quit and reopen the app you're typing in."))
                         .fixedSize(horizontal: false, vertical: true)
                     Text("The wording can differ a little between macOS versions.")
                         .font(.callout)
@@ -150,7 +161,9 @@ struct SetupView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("• In that app, check **Edit → Spelling and Grammar → Check Spelling While Typing**.")
                 Text("• Click **Restart Spelling** above, then quit and reopen the app.")
-                Text("• If Tamil still isn't listed, log out of your Mac and back in.")
+                Text("• If Tamil still isn't listed, restart your Mac, then click **Check Again**.")
+                Text("• Still nothing? In Terminal, run **./scripts/diagnose-spelling.sh** from Solmark's source "
+                     + "folder, and send the report it prints to whoever is helping you.")
                 Text("• Some apps, like Microsoft Word and Google Docs, use their own spell checker instead of the Mac's.")
             }
             .fixedSize(horizontal: false, vertical: true)

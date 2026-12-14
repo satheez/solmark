@@ -15,10 +15,22 @@ public struct SpellingInstaller: Sendable {
     /// ~/Library/Application Support/Solmark
     public let supportFolder: URL
 
+    /// The spelling service's own group container. Recent macOS versions may read spelling files
+    /// from its Library/Spelling folder instead of ~/Library/Spelling, so Solmark puts a copy there
+    /// too, when that container exists.
+    public let appleSpellContainer: URL
+
     public init(language: SpellingLanguage, home: URL) {
         self.language = language
         spellingFolder = home.appendingPathComponent("Library/Spelling", isDirectory: true)
         supportFolder = home.appendingPathComponent("Library/Application Support/Solmark", isDirectory: true)
+        appleSpellContainer = home.appendingPathComponent("Library/Group Containers/group.com.apple.AppleSpell",
+                                                          isDirectory: true)
+    }
+
+    /// ~/Library/Group Containers/group.com.apple.AppleSpell/Library/Spelling
+    public var containerSpellingFolder: URL {
+        appleSpellContainer.appendingPathComponent("Library/Spelling", isDirectory: true)
     }
 
     public var affURL: URL { spellingFolder.appendingPathComponent("\(language.code).aff") }
@@ -69,6 +81,18 @@ public struct SpellingInstaller: Sendable {
         public let personalWordCount: Int
         /// Where another dictionary was moved, if there was one.
         public let backedUpTo: URL?
+        /// Whether a second copy went into the spelling service's own container.
+        public let containerCopy: ContainerCopy
+    }
+
+    public enum ContainerCopy: Equatable, Sendable {
+        /// The spelling service's container doesn't exist on this Mac, so there was nothing to do.
+        case notNeeded
+        case copied
+        /// A dictionary that Solmark didn't write is already there, so Solmark left it alone.
+        case skippedOtherDictionary
+        /// macOS refused, for example because Solmark wasn't allowed to change another app's data.
+        case failed(String)
     }
 
     /// Writes the dictionary, with the user's own words added, into the Spelling folder.
@@ -100,7 +124,41 @@ public struct SpellingInstaller: Sendable {
         try Data(personal.fileText.utf8).write(to: personalWordsURL, options: .atomic)
 
         return Summary(version: version, wordCount: merged.entries.count,
-                       personalWordCount: personal.words.count, backedUpTo: backedUpTo)
+                       personalWordCount: personal.words.count, backedUpTo: backedUpTo,
+                       containerCopy: copyIntoContainer())
+    }
+
+    /// Copies the installed pair into the spelling service's container. Best effort: a failure
+    /// here never undoes the main install.
+    func copyIntoContainer() -> ContainerCopy {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: appleSpellContainer.path) else { return .notNeeded }
+        let folder = containerSpellingFolder
+        let aff = folder.appendingPathComponent(affURL.lastPathComponent)
+        let dic = folder.appendingPathComponent(dicURL.lastPathComponent)
+        if (fm.fileExists(atPath: aff.path) || fm.fileExists(atPath: dic.path)) && !Self.isSolmarks(aff) {
+            return .skippedOtherDictionary
+        }
+        do {
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(contentsOf: dicURL).write(to: dic, options: .atomic)
+            try Data(contentsOf: affURL).write(to: aff, options: .atomic)
+            return .copied
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    /// Whether the container holds Solmark's copy.
+    public var hasContainerCopy: Bool {
+        Self.isSolmarks(containerSpellingFolder.appendingPathComponent(affURL.lastPathComponent))
+    }
+
+    static func isSolmarks(_ aff: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: aff) else { return false }
+        defer { try? handle.close() }
+        let head = (try? handle.read(upToCount: 512)) ?? Data()
+        return String(decoding: head, as: UTF8.self).hasPrefix(markerPrefix)
     }
 
     /// Removes Solmark's dictionary and puts back the newest backed-up one, if any.
@@ -108,6 +166,11 @@ public struct SpellingInstaller: Sendable {
     public func remove() throws {
         guard case .installed = state() else { return }
         let fm = FileManager.default
+        if hasContainerCopy {
+            for name in [affURL.lastPathComponent, dicURL.lastPathComponent] {
+                try? fm.removeItem(at: containerSpellingFolder.appendingPathComponent(name))
+            }
+        }
         for url in [affURL, dicURL] where fm.fileExists(atPath: url.path) {
             try fm.removeItem(at: url)
         }

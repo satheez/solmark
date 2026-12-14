@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 
-@main
 @MainActor
 struct SolmarkApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate

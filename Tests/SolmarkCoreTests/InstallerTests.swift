@@ -37,6 +37,34 @@ final class InstallerTests: XCTestCase {
         XCTAssertEqual(installer.loadPersonalWords().words, ["சதீஸ்"])
     }
 
+    func testNoContainerCopyWithoutTheContainer() throws {
+        let summary = try installer.install(aff: aff, dic: dic, version: "v1", personal: PersonalWords())
+        XCTAssertEqual(summary.containerCopy, .notNeeded)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: installer.containerSpellingFolder.path))
+    }
+
+    func testCopiesIntoTheSpellingContainerAndRemovesIt() throws {
+        try FileManager.default.createDirectory(at: installer.appleSpellContainer, withIntermediateDirectories: true)
+        let summary = try installer.install(aff: aff, dic: dic, version: "v1", personal: PersonalWords())
+        XCTAssertEqual(summary.containerCopy, .copied)
+        XCTAssertTrue(installer.hasContainerCopy)
+        let copied = installer.containerSpellingFolder.appendingPathComponent("ta.dic")
+        XCTAssertEqual(try read(copied), try read(installer.dicURL))
+
+        try installer.remove()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copied.path))
+        XCTAssertFalse(installer.hasContainerCopy)
+    }
+
+    func testLeavesAnotherDictionaryInTheContainerAlone() throws {
+        let folder = installer.containerSpellingFolder
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "SET UTF-8\n".write(to: folder.appendingPathComponent("ta.aff"), atomically: true, encoding: .utf8)
+        let summary = try installer.install(aff: aff, dic: dic, version: "v1", personal: PersonalWords())
+        XCTAssertEqual(summary.containerCopy, .skippedOtherDictionary)
+        XCTAssertEqual(try read(folder.appendingPathComponent("ta.aff")), "SET UTF-8\n")
+    }
+
     func testReinstallReplacesItsOwnFiles() throws {
         try installer.install(aff: aff, dic: dic, version: "1", personal: PersonalWords())
         try installer.install(aff: aff, dic: dic, version: "2", personal: PersonalWords())

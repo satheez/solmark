@@ -7,8 +7,9 @@ let languages = checker.availableLanguages
 print("Spelling languages macOS offers:", languages.joined(separator: ", "))
 
 guard let tamil = languages.first(where: { $0 == "ta" || $0.hasPrefix("ta_") || $0.hasPrefix("ta-") }) else {
-    print("✗ macOS doesn't list Tamil. Check that ta.aff and ta.dic are in ~/Library/Spelling,")
-    print("  then run `killall AppleSpell` or log out and back in.")
+    print("✗ macOS doesn't list Tamil. Check that ta.aff and ta.dic are in ~/Library/Spelling")
+    print("  (or ~/Library/Group Containers/group.com.apple.AppleSpell/Library/Spelling),")
+    print("  then restart your Mac and run this again.")
     exit(1)
 }
 print("✓ macOS lists Tamil as \"\(tamil)\"")

@@ -54,7 +54,7 @@ xattr -dr com.apple.quarantine /Applications/Solmark.app
 ## Getting started
 
 1. **Set Up → Install Tamil Spelling.** Solmark copies its Tamil dictionary into your Mac's Spelling folder.
-2. **Turn it on.** Click **Open Keyboard Settings**. Under **Text Input**, click **Edit…**, and set **Spelling** to **Automatic by Language** so your Mac picks Tamil when you type Tamil. Or choose **Set Up…** in that menu and tick Tamil.
+2. **Turn it on.** Click **Open Keyboard Settings**. Under **Text Input**, click **Edit…**, open the **Spelling** menu and choose **Set Up…**. Tick Tamil (it may show as **ta** or **தமிழ்**) and click **Done**. Then pick **Automatic by Language**, or Tamil itself if Automatic doesn't use it. Quit and reopen the app you type in.
 3. **Try It.** Solmark opens with a few sentences that have mistakes in them. Click **Check Spelling** to see what macOS finds, and click a suggestion to fix it.
 4. **My Words.** Add words the dictionary doesn't know. They go into the dictionary straight away.
 
@@ -64,7 +64,8 @@ You only need Solmark open to install, update or change your words. The checking
 
 - In that app, check **Edit → Spelling and Grammar → Check Spelling While Typing**.
 - Click **Restart Spelling** in Solmark, then quit and reopen the app.
-- If Tamil still isn't listed, log out of your Mac and back in.
+- If Tamil still isn't listed, restart your Mac and click **Check Again** in Solmark.
+- Still nothing? Run `./scripts/diagnose-spelling.sh` from the source folder. It only reads, and prints what macOS's spell checker can see.
 - Some apps, like Microsoft Word and Google Docs, use their own spell checker instead of the Mac's.
 
 ## How it works
