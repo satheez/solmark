@@ -1,0 +1,67 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dictionary:
+    name: Tamil dictionary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install spylls
+      - run: python Tests/Dictionary/test_dictionary.py
+
+  mac:
+    name: Mac app
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unit tests
+        run: swift test
+
+      - name: Build
+        env:
+          SIGN_IDENTITY: "-"
+        run: bash scripts/build-app.sh --zip
+
+      - name: Check the app bundle
+        run: |
+          APP=build/Solmark.app
+          test -x "$APP/Contents/MacOS/Solmark"
+          test -f "$APP/Contents/Resources/AppIcon.icns"
+          test -s "$APP/Contents/Resources/Dictionaries/ta/ta.dic"
+          test -s "$APP/Contents/Resources/Dictionaries/ta/ta.aff"
+          test -s "$APP/Contents/Resources/Dictionaries/ta/LICENSE-MPL-1.1.txt"
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --verify --deep --strict "$APP"
+
+      # Proves the whole idea on a real Mac: put the dictionary where macOS looks, and ask
+      # macOS's own spell checker about Tamil words.
+      - name: macOS spell checker reads the dictionary
+        continue-on-error: true
+        run: |
+          mkdir -p ~/Library/Spelling
+          cp Resources/Dictionaries/ta/ta.aff Resources/Dictionaries/ta/ta.dic ~/Library/Spelling/
+          killall AppleSpell 2>/dev/null || true
+          swift scripts/system-spellcheck.swift
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solmark-mac
+          path: dist/*.zip
+          retention-days: 14

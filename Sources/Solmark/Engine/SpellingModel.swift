@@ -1,0 +1,206 @@
+import AppKit
+import Observation
+import SolmarkCore
+
+enum AppSection: String, CaseIterable, Hashable {
+    case setup, tryIt, myWords, about
+
+    var title: String {
+        switch self {
+        case .setup: return "Set Up"
+        case .tryIt: return "Try It"
+        case .myWords: return "My Words"
+        case .about: return "About"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .setup: return "checkmark.seal"
+        case .tryIt: return "text.cursor"
+        case .myWords: return "text.book.closed"
+        case .about: return "info.circle"
+        }
+    }
+}
+
+/// A word macOS's spell checker marked as wrong, with its suggestions.
+struct Finding: Identifiable, Equatable {
+    var id: Int { range.location }
+    let range: NSRange
+    let word: String
+    let guesses: [String]
+}
+
+/// Everything the window shows: whether the dictionary is installed, the user's own words,
+/// and checking text with macOS's spell checker.
+@MainActor
+@Observable
+final class SpellingModel {
+    static let shared = SpellingModel()
+
+    let language: SpellingLanguage = .tamil
+    let installer: SpellingInstaller
+
+    var section: AppSection = .setup
+    private(set) var state: SpellingInstaller.State = .notInstalled
+    private(set) var personal = PersonalWords()
+    private(set) var bundledVersion = ""
+    /// The language code macOS's spell checker lists for Tamil, once it has found the dictionary.
+    private(set) var systemLanguageCode: String?
+    private(set) var busy = false
+    var notice: Notice?
+
+    struct Notice: Equatable {
+        let text: String
+        let isError: Bool
+    }
+
+    private init() {
+        installer = SpellingInstaller(language: .tamil, home: FileManager.default.homeDirectoryForCurrentUser)
+        refresh()
+    }
+
+    var isInstalled: Bool {
+        if case .installed = state { return true }
+        return false
+    }
+
+    var needsUpdate: Bool {
+        if case .installed(let version) = state { return version != bundledVersion }
+        return false
+    }
+
+    func refresh() {
+        state = installer.state()
+        personal = installer.loadPersonalWords()
+        bundledVersion = (try? BundledDictionary.version(for: language)) ?? ""
+        let code = language.code
+        systemLanguageCode = NSSpellChecker.shared.availableLanguages.first {
+            $0 == code || $0.hasPrefix(code + "_") || $0.hasPrefix(code + "-")
+        }
+    }
+
+    // MARK: - Installing
+
+    func install() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        let installer = installer
+        let language = language
+        let personal = personal
+        do {
+            // The word list is a few megabytes, so read and write it away from the main thread.
+            let summary = try await Task.detached(priority: .userInitiated) {
+                try installer.install(
+                    aff: try BundledDictionary.aff(for: language),
+                    dic: try BundledDictionary.dic(for: language),
+                    version: try BundledDictionary.version(for: language),
+                    personal: personal)
+            }.value
+            restartSpelling()
+            try? await Task.sleep(for: .seconds(1))
+            refresh()
+            var text = "Tamil spelling is installed, with \(summary.wordCount.formatted()) words."
+            if let backup = summary.backedUpTo {
+                text += " The Tamil dictionary that was there before is saved in \(backup.path)."
+            }
+            notice = Notice(text: text, isError: false)
+        } catch {
+            refresh()
+            notice = Notice(text: "Couldn't install Tamil spelling: \(error.localizedDescription)", isError: true)
+        }
+    }
+
+    func remove() {
+        do {
+            try installer.remove()
+            restartSpelling()
+            refresh()
+            notice = Notice(text: "Tamil spelling is removed. Your own words are kept for next time.", isError: false)
+        } catch {
+            refresh()
+            notice = Notice(text: "Couldn't remove Tamil spelling: \(error.localizedDescription)", isError: true)
+        }
+    }
+
+    /// macOS reads the Spelling folder when its spelling service starts. Quitting the service
+    /// makes it start again, with the new files, the next time an app checks spelling.
+    func restartSpelling() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+        process.arguments = ["AppleSpell"]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try? process.run()
+        process.waitUntilExit()
+    }
+
+    func openKeyboardSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    func showSpellingFolder() {
+        if FileManager.default.fileExists(atPath: installer.affURL.path) {
+            NSWorkspace.shared.activateFileViewerSelecting([installer.affURL])
+        } else {
+            NSWorkspace.shared.open(installer.spellingFolder)
+        }
+    }
+
+    // MARK: - My words
+
+    /// Adds a word to the user's list, and to the installed dictionary straight away.
+    @discardableResult
+    func addWord(_ text: String) async -> PersonalWords.AddResult {
+        var updated = personal
+        let result = updated.add(text)
+        guard case .added = result else { return result }
+        await save(updated)
+        return result
+    }
+
+    func removeWord(_ word: String) async {
+        var updated = personal
+        updated.remove(word)
+        await save(updated)
+    }
+
+    private func save(_ words: PersonalWords) async {
+        do {
+            try installer.savePersonalWords(words)
+            personal = words
+            if isInstalled { await install() }
+        } catch {
+            notice = Notice(text: "Couldn't save your words: \(error.localizedDescription)", isError: true)
+        }
+    }
+
+    // MARK: - Checking
+
+    /// Checks text with macOS's own spell checker in Tamil, the same check every app gets.
+    func check(_ text: String) -> [Finding] {
+        guard let code = systemLanguageCode else { return [] }
+        let checker = NSSpellChecker.shared
+        let tag = NSSpellChecker.uniqueSpellDocumentTag()
+        defer { checker.closeSpellDocument(withTag: tag) }
+        let length = (text as NSString).length
+        var findings: [Finding] = []
+        var start = 0
+        while start < length {
+            let range = checker.checkSpelling(
+                of: text, startingAt: start, language: code, wrap: false,
+                inSpellDocumentWithTag: tag, wordCount: nil)
+            guard range.location != NSNotFound, range.length > 0, range.location >= start else { break }
+            let word = (text as NSString).substring(with: range)
+            let guesses = checker.guesses(forWordRange: range, in: text, language: code,
+                                          inSpellDocumentWithTag: tag) ?? []
+            findings.append(Finding(range: range, word: word, guesses: Array(guesses.prefix(6))))
+            start = range.location + range.length
+        }
+        return findings
+    }
+}

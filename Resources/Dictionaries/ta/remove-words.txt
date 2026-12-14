@@ -1,0 +1,11 @@
+# Misspellings to take out of the Thamizha dictionary
+#
+# The upstream word list was built from real Tamil text, so a few common misspellings
+# slipped in. Words listed here (separated by spaces or new lines) are removed from it,
+# so they get a red underline again. Write the misspelling, and the right spelling in a
+# comment after it.
+#
+# These lists are Solmark's own and are released under the MIT licence, like the app.
+
+தன்னீர் தன்ணீர்    # தண்ணீர்
+கொன்டு கொன்ட       # கொண்டு, கொண்ட
