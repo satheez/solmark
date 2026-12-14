@@ -31,6 +31,15 @@ jobs:
         with:
           name: screenshots
           path: docs/screenshots/*.png
+      - name: Debug My Words
+        run: |
+          open -n build/Solmark.app --args --section myWords
+          sleep 10
+          pgrep -x Solmark || echo "Solmark is not running"
+          sample Solmark 2 -mayDie -file /tmp/sample.txt >/dev/null 2>&1 || true
+          sed -n '/Call graph/,/Total number in stack/p' /tmp/sample.txt | head -80
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | tail -5
+          pkill -x Solmark || true
       - name: Print screenshots as text
         run: |
           for f in docs/screenshots/*.png; do
