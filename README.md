@@ -18,6 +18,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-green" alt="MIT licence"></a>
 </p>
 
+> **Status:** early work in progress. The app builds and its tests pass, but Tamil underlines in other apps haven't been confirmed on a real Mac yet.
+
 ## Why Solmark
 
 Macs check spelling in dozens of languages, but not Tamil. Type Tamil in Mail or Notes and every mistake goes through. Microsoft Office checks Tamil, but only inside Office, and browser add-ons only work inside the browser.
@@ -113,7 +115,7 @@ open Package.swift                           # develop in Xcode
 
 To change the icon, edit `Resources/Logo.svg` and run `./scripts/make-icon.py` (needs `brew install librsvg`).
 
-Every push is built and tested on GitHub, including a check that macOS's own spell checker reads the dictionary and marks the sample mistakes. Pushing a tag such as `v0.1.0` builds the release and creates a draft with the zip file and checksums.
+Every push is built and tested on GitHub. The build also tries macOS's own spell checker with the dictionary, but GitHub's Macs don't run the spelling service the way a signed-in Mac does, so that step is informational only. Whether macOS picks up the dictionary still needs checking on a real Mac: run `./scripts/build-app.sh --install`, press Install in Solmark, then run `swift scripts/system-spellcheck.swift`. Pushing a tag such as `v0.1.0` builds the release and creates a draft with the zip file and checksums.
 
 ### Project layout
 

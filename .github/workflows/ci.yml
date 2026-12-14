@@ -52,7 +52,7 @@ jobs:
 
       # Proves the whole idea on a real Mac: put the dictionary where macOS looks, and ask
       # macOS's own spell checker about Tamil words.
-      - name: macOS spell checker reads the dictionary
+      - name: macOS spell checker reads the dictionary (informational, the spelling service doesn't run on GitHub's Macs)
         continue-on-error: true
         run: |
           mkdir -p ~/Library/Spelling
