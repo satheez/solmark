@@ -26,7 +26,7 @@ jobs:
           printf '# My words for Solmark\nசதீஸ்\nயாழ்ப்பாணம்\nதிருகோணமலை\nமட்டக்களப்பு\nகொழும்பு\n' \
             > "$HOME/Library/Application Support/Solmark/my-words-ta.txt"
       - name: Take screenshots
-        run: ./scripts/take-screenshots.sh
+        run: DEBUG_SHOTS=1 ./scripts/take-screenshots.sh
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
