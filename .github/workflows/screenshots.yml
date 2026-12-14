@@ -31,3 +31,8 @@ jobs:
         with:
           name: screenshots
           path: docs/screenshots/*.png
+      - name: Print screenshots as text
+        run: |
+          for f in docs/screenshots/*.png; do
+            echo "BEGIN-SHOT $(basename "$f")"; base64 -i "$f" | fold -w 76; echo "END-SHOT"
+          done
