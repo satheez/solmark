@@ -11,7 +11,7 @@ mkdir -p "$OUT"
 
 swiftc -O -o build/window-id scripts/window-id.swift
 
-for section in ${SECTIONS:-myWords setup tryIt about}; do
+for section in ${SECTIONS:-setup tryIt myWords about}; do
     pkill -x Solmark 2>/dev/null || true
     sleep 1
     open -n "$APP" --args --section "$section"

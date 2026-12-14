@@ -18,13 +18,15 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-green" alt="MIT licence"></a>
 </p>
 
-> **Status:** early version. Tamil spell check is confirmed working on a real Mac after installing and ticking Tamil under Spelling → Set Up.
+<p align="center">
+  <img src="docs/screenshots/set-up.png" width="720" alt="Solmark's Set Up page, with the Install Tamil Spelling button and the steps to turn Tamil on">
+</p>
 
 ## Why Solmark
 
 Macs check spelling in dozens of languages, but not Tamil. Type Tamil in Mail or Notes and every mistake goes through. Microsoft Office checks Tamil, but only inside Office, and browser add-ons only work inside the browser.
 
-Solmark adds Tamil to the Mac's own spell checker. After one click, every app that checks spelling checks Tamil too, with the same red underlines and right-click suggestions you get for English.
+Solmark adds Tamil to the Mac's own spell checker. After a one-time setup, every app that checks spelling checks Tamil too, with the same red underlines and right-click suggestions you get for English.
 
 - **Works everywhere.** Solmark doesn't check text itself. It gives macOS a Tamil dictionary, and macOS does the rest in every app.
 - **Knows Tamil mix-ups.** Suggestions cover the letters Tamil writers mix up most: ழ ள ல, ந ன ண and ர ற. "மளை" suggests "மழை", "தன்னீர்" suggests "தண்ணீர்".
@@ -43,7 +45,7 @@ Needs **macOS 14 Sonoma or later**. Works on Apple silicon and Intel Macs.
 3. Open Solmark. macOS says it can't check the app for malicious software. Click **Done**.
 4. Open **System Settings → Privacy & Security**, scroll down to the message about Solmark, and click **Open Anyway**. Confirm with your password or Touch ID. (On macOS 14 you can instead Control-click the app and choose **Open**.)
 
-Solmark isn't signed with a paid Apple certificate, which is why step 4 is needed. The full source code is here, so you can also build it yourself.
+Solmark isn't signed with a paid Apple certificate, which is why step 4 is needed. The full source code is here, so you can also [build it yourself](#build-from-source).
 
 If step 4 doesn't show **Open Anyway**, remove the download warning in Terminal instead:
 
@@ -51,29 +53,70 @@ If step 4 doesn't show **Open Anyway**, remove the download warning in Terminal 
 xattr -dr com.apple.quarantine /Applications/Solmark.app
 ```
 
-## Getting started
+## How to use it
 
-1. **Set Up → Install Tamil Spelling.** Solmark copies its Tamil dictionary into your Mac's Spelling folder.
-2. **Turn it on.** Click **Open Keyboard Settings**. Under **Text Input**, click **Edit…**, open the **Spelling** menu and choose **Set Up…**. Tick Tamil (it may show as **ta** or **தமிழ்**) and click **Done**. Then pick **Automatic by Language**, or Tamil itself if Automatic doesn't use it. Quit and reopen the app you type in.
-3. **Try It.** Solmark opens with a few sentences that have mistakes in them. Click **Check Spelling** to see what macOS finds, and click a suggestion to fix it.
-4. **My Words.** Add words the dictionary doesn't know. They go into the dictionary straight away.
+### 1. Install the Tamil dictionary (once)
 
-You only need Solmark open to install, update or change your words. The checking itself is done by macOS.
+Open Solmark. On the **Set Up** page, click **Install Tamil Spelling**. Solmark copies its Tamil dictionary, about 83,000 words, into your Mac's spelling folder.
 
-### If an app doesn't underline Tamil
+### 2. Turn Tamil on (once)
 
-- In that app, check **Edit → Spelling and Grammar → Check Spelling While Typing**.
-- Click **Restart Spelling** in Solmark, then quit and reopen the app.
-- If Tamil still isn't listed, restart your Mac and click **Check Again** in Solmark.
-- Still nothing? Run `./scripts/diagnose-spelling.sh` from the source folder. It only reads, and prints what macOS's spell checker can see.
-- Some apps, like Microsoft Word and Google Docs, use their own spell checker instead of the Mac's.
+1. Click **Open Keyboard Settings** in Solmark (or open **System Settings → Keyboard**).
+2. Under **Text Input**, click **Edit…** next to Input Sources.
+3. Open the **Spelling** menu and choose **Set Up…**.
+4. Tick **Tamil** (it may show as **ta** or **தமிழ்**) and click **Done**.
+5. In the same **Spelling** menu, choose **Automatic by Language**, so your Mac checks Tamil in Tamil text and English in English text. If an app doesn't pick Tamil up, choose **Tamil** itself here instead.
+6. Quit and reopen the apps you type in.
+
+Back in Solmark, the Set Up page says **macOS lists Tamil as a spelling language**. If it doesn't, click **Check Again**, or restart your Mac and look again.
+
+### 3. Write Tamil in any app
+
+Type Tamil in Mail, Notes, Pages, TextEdit, Messages, Safari or any other app that checks spelling.
+
+- **Red underline:** the word isn't in the dictionary.
+- **Fix it:** Control-click (or right-click) the word. Suggestions are at the top of the menu. Click one to replace the word.
+- **Jump between mistakes:** press **⌘;** to go to the next misspelled word.
+- **Check a whole document:** press **⌘:** (or **Edit → Spelling and Grammar → Show Spelling and Grammar**). You can pick **Tamil** in that window's language menu if Automatic picked another language.
+- **No underlines at all?** In that app, make sure **Edit → Spelling and Grammar → Check Spelling While Typing** is ticked.
+
+You don't need Solmark open for any of this. The checking is done by macOS. Open Solmark only to install, update, remove or change your words.
+
+### 4. Add your own words
+
+When a correct word is underlined, usually a name, a place or a new term, add it on the **My Words** page. It goes into the dictionary straight away, so no app underlines it again.
+
+macOS's own **Learn Spelling** in the right-click menu works too, but those words stay in macOS's list. Words in **My Words** are part of Solmark's dictionary, kept in one place you can see and edit.
+
+If a common, correctly spelled word is underlined, please [report it](https://github.com/satheez/solmark/issues) so it can go into everyone's dictionary.
+
+### 5. Try it, update it or remove it
+
+- **Try It** has a few sentences with mistakes in them. Click **Check Spelling** to see what macOS finds, and click a suggestion to fix it.
+- When a new Solmark version comes with a better dictionary, the Set Up page shows **Update**.
+- **Remove…** on the Set Up page takes the Tamil dictionary out again. Your own words are kept for next time.
+
+## Screenshots
+
+| Set Up | My Words | About |
+| --- | --- | --- |
+| <img src="docs/screenshots/set-up.png" width="280" alt="Set Up page"> | <img src="docs/screenshots/my-words.png" width="280" alt="My Words page with five Tamil place names and a name"> | <img src="docs/screenshots/about.png" width="280" alt="About page with the dictionary credits"> |
+
+The screenshots are taken on GitHub's Macs by `.github/workflows/screenshots.yml`, using `scripts/take-screenshots.sh`.
+
+## Troubleshooting
+
+- **An app doesn't underline Tamil.** Check **Edit → Spelling and Grammar → Check Spelling While Typing** in that app, then quit and reopen it.
+- **Solmark says macOS doesn't list Tamil yet.** Make sure Tamil is ticked under **Spelling → Set Up…** (step 2), click **Restart Spelling**, then **Check Again**. If it still isn't listed, restart your Mac.
+- **Still nothing?** Run `./scripts/diagnose-spelling.sh` from the source folder. It only reads, and prints what macOS's spell checker can see. Add its output to an [issue](https://github.com/satheez/solmark/issues).
+- **Microsoft Word, Google Docs and some browsers' web apps** use their own spell checker instead of the Mac's, so Solmark can't help there.
 
 ## How it works
 
-macOS's spell checker reads Hunspell dictionaries (`.aff` and `.dic` files) from `~/Library/Spelling`, and offers each one as a spelling language in every app. An Apple engineer [describes this on Apple's developer forums](https://developer.apple.com/forums/thread/694877). Solmark:
+macOS's spell checker reads Hunspell dictionaries (`.aff` and `.dic` files) from `~/Library/Spelling`, and offers each one as a spelling language in every app once it's ticked under Spelling → Set Up. An Apple engineer [describes this on Apple's developer forums](https://developer.apple.com/forums/thread/694877). Solmark:
 
 1. ships a cleaned-up copy of the open **Thamizha** Tamil dictionary, about 83,600 entries plus affix rules that build their inflected forms;
-2. writes it to `~/Library/Spelling/ta.aff` and `ta.dic`, with your own words added, and marks the files as Solmark's so it never overwrites a dictionary it didn't install;
+2. writes it to `~/Library/Spelling/ta.aff` and `ta.dic`, with your own words added, and marks the files as Solmark's so it never overwrites a dictionary it didn't install. It puts a second copy in the spelling service's own folder, `~/Library/Group Containers/group.com.apple.AppleSpell/Library/Spelling`, where recent macOS versions may look;
 3. restarts macOS's spelling service (`killall AppleSpell`) so it reads the new files.
 
 The dictionary is a fixed list plus rules, so it doesn't know every inflected form of every word. If a correct word is underlined, add it to **My Words**, and please [report it](https://github.com/satheez/solmark/issues) so it can go into everyone's dictionary.
@@ -116,7 +159,7 @@ open Package.swift                           # develop in Xcode
 
 To change the icon, edit `Resources/Logo.svg` and run `./scripts/make-icon.py` (needs `brew install librsvg`).
 
-Every push is built and tested on GitHub. The build also tries macOS's own spell checker with the dictionary, but GitHub's Macs don't run the spelling service the way a signed-in Mac does, so that step is informational only. To check on your own Mac: run `./scripts/build-app.sh --install`, press Install in Solmark, tick Tamil under Spelling → Set Up, then run `swift scripts/system-spellcheck.swift`. Pushing a tag such as `v0.1.0` builds the release and creates a draft with the zip file and checksums.
+Every push is built and tested on GitHub, and changes to the app's screens retake the screenshots. The build also tries macOS's own spell checker with the dictionary, but GitHub's Macs don't run the spelling service the way a signed-in Mac does, so that step is informational only. To check on your own Mac: run `./scripts/build-app.sh --install`, press Install in Solmark, tick Tamil under Spelling → Set Up, then run `swift scripts/system-spellcheck.swift`. Pushing a tag such as `v0.1.0` builds the release and creates a draft with the zip file and checksums.
 
 ### Project layout
 
@@ -126,8 +169,9 @@ Sources/Solmark/Engine       app state, bundled dictionary, checking with NSSpel
 Sources/Solmark/Views        Set Up, Try It, My Words, About
 Resources/Dictionaries/ta    the Tamil dictionary, its licence and Solmark's word lists
 Tests                        Swift unit tests and dictionary checks
-scripts                      build-app.sh, prepare-dictionary.py, check-words.py, make-icon.py
-.github/workflows            build and release workflows
+scripts                      build, dictionary, screenshot and diagnosis scripts
+docs/screenshots             the screenshots in this README
+.github/workflows            build, release and screenshot workflows
 ```
 
 ## Plans

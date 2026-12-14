@@ -64,14 +64,12 @@ struct TryView: View {
                 .font(.headline)
                 .foregroundStyle(.orange)
             Text(model.isInstalled
-                 ? "Click Restart Spelling. If Tamil still doesn't appear, log out of your Mac and back in."
+                 ? "Tick Tamil under Spelling → Set Up in Keyboard settings, then quit and reopen Solmark. "
+                    + "If Tamil still doesn't appear, restart your Mac."
                  : "Install it on the Set Up page first.")
             HStack {
                 if model.isInstalled {
-                    Button("Restart Spelling") {
-                        model.restartSpelling()
-                        model.refresh()
-                    }
+                    Button("Restart Spelling") { Task { await model.restartAndCheck() } }
                 } else {
                     Button("Go to Set Up") { model.section = .setup }
                 }
