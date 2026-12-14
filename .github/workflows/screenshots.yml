@@ -1,0 +1,33 @@
+name: Screenshots
+
+# Builds Solmark and screenshots each section, as a downloadable artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Sources/Solmark/**"
+      - "scripts/take-screenshots.sh"
+      - ".github/workflows/screenshots.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: ./scripts/build-app.sh
+      - name: Sample personal words
+        run: |
+          mkdir -p "$HOME/Library/Application Support/Solmark"
+          printf '# My words for Solmark\nசதீஸ்\nயாழ்ப்பாணம்\nதிருகோணமலை\nமட்டக்களப்பு\nகொழும்பு\n' \
+            > "$HOME/Library/Application Support/Solmark/my-words-ta.txt"
+      - name: Take screenshots
+        run: ./scripts/take-screenshots.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: docs/screenshots/*.png

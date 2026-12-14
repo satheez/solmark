@@ -62,6 +62,12 @@ final class SpellingModel {
 
     private init() {
         installer = SpellingInstaller(language: .tamil, home: FileManager.default.homeDirectoryForCurrentUser)
+        // `--section myWords` opens on that section. Used to take the README screenshots.
+        let arguments = CommandLine.arguments
+        if let index = arguments.firstIndex(of: "--section"), index + 1 < arguments.count,
+           let start = AppSection(rawValue: arguments[index + 1]) {
+            section = start
+        }
         refresh()
     }
 
