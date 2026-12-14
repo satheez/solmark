@@ -7,51 +7,46 @@ struct WordsView: View {
     @State private var feedback: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            PageHeader(
-                title: "My words",
-                subtitle: "Names, places and terms the dictionary doesn't know. Words you add here stop "
-                    + "getting a red underline in every app.")
+        // Laid out like the Set Up page: one scrolling column. A nested scrolling list here drew
+        // a blank window in testing on macOS 26.
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                PageHeader(
+                    title: "My words",
+                    subtitle: "Names, places and terms the dictionary doesn't know. Words you add here stop "
+                        + "getting a red underline in every app.")
 
-            HStack {
-                TextField("Add a Tamil word", text: $newWord)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.title3)
-                    .onSubmit(add)
-                Button("Add", action: add)
-                    .disabled(newWord.trimmingCharacters(in: .whitespaces).isEmpty || model.busy)
-            }
-            if let feedback {
-                Text(feedback).foregroundStyle(.secondary)
-            }
-            if !model.isInstalled {
-                Label("Your words go into the dictionary when you install Tamil spelling on the Set Up page.",
-                      systemImage: "info.circle")
-                    .foregroundStyle(.secondary)
-            }
+                HStack {
+                    TextField("Add a Tamil word", text: $newWord)
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit(add)
+                    Button("Add", action: add)
+                        .disabled(newWord.trimmingCharacters(in: .whitespaces).isEmpty || model.busy)
+                }
+                if let feedback {
+                    Text(feedback).foregroundStyle(.secondary)
+                }
+                if !model.isInstalled {
+                    Label("Your words go into the dictionary when you install Tamil spelling on the Set Up page.",
+                          systemImage: "info.circle")
+                        .foregroundStyle(.secondary)
+                }
 
-            // Plain rows: a List with selection here drew a blank window in testing on macOS 26.
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(model.personal.words, id: \.self) { word in
-                        WordRow(word: word) { remove([word]) }
-                        Divider()
+                Card {
+                    if model.personal.words.isEmpty {
+                        Text("No words yet").foregroundStyle(.secondary)
+                    } else {
+                        ForEach(model.personal.words, id: \.self) { word in
+                            WordRow(word: word) { remove([word]) }
+                        }
                     }
                 }
-            }
-            .frame(minHeight: 180, maxHeight: .infinity)
-            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.15)))
-            .overlay {
-                if model.personal.words.isEmpty {
-                    Text("No words yet").foregroundStyle(.secondary)
-                }
-            }
 
-            Text("\(model.personal.words.count) words").foregroundStyle(.secondary)
+                Text("\(model.personal.words.count) words").foregroundStyle(.secondary)
+            }
+            .padding(28)
+            .frame(maxWidth: 760, alignment: .leading)
         }
-        .padding(28)
-        .frame(maxWidth: 760, alignment: .leading)
     }
 
     private func add() {
@@ -95,8 +90,7 @@ private struct WordRow: View {
             .help("Remove \(word)")
             .accessibilityLabel("Remove \(word)")
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.vertical, 4)
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .contextMenu {
