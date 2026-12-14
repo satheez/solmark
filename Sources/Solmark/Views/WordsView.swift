@@ -5,7 +5,6 @@ struct WordsView: View {
     private var model: SpellingModel { .shared }
     @State private var newWord = ""
     @State private var feedback: String?
-    @State private var selection = Set<String>()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -31,26 +30,25 @@ struct WordsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            List(model.personal.words, id: \.self, selection: $selection) { word in
-                Text(word).font(.title3)
+            // Plain rows: a List with selection here drew a blank window in testing on macOS 26.
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(model.personal.words, id: \.self) { word in
+                        WordRow(word: word) { remove([word]) }
+                        Divider()
+                    }
+                }
             }
-            .contextMenu(forSelectionType: String.self) { words in
-                Button("Remove") { remove(words) }
-            }
-            .onDeleteCommand { remove(selection) }
             .frame(minHeight: 180, maxHeight: .infinity)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.15)))
             .overlay {
                 if model.personal.words.isEmpty {
                     Text("No words yet").foregroundStyle(.secondary)
                 }
             }
 
-            HStack {
-                Text("\(model.personal.words.count) words").foregroundStyle(.secondary)
-                Spacer()
-                Button("Remove") { remove(selection) }
-                    .disabled(selection.isEmpty || model.busy)
-            }
+            Text("\(model.personal.words.count) words").foregroundStyle(.secondary)
         }
         .padding(28)
         .frame(maxWidth: 760, alignment: .leading)
@@ -75,7 +73,34 @@ struct WordsView: View {
         guard !words.isEmpty else { return }
         Task {
             for word in words { await model.removeWord(word) }
-            selection.subtract(words)
+        }
+    }
+}
+
+private struct WordRow: View {
+    let word: String
+    let remove: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        HStack {
+            Text(word).font(.title3).textSelection(.enabled)
+            Spacer()
+            Button(action: remove) {
+                Image(systemName: "minus.circle.fill")
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
+            .opacity(hovering ? 1 : 0.35)
+            .help("Remove \(word)")
+            .accessibilityLabel("Remove \(word)")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .contextMenu {
+            Button("Remove") { remove() }
         }
     }
 }
