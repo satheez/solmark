@@ -15,8 +15,13 @@ enum BundledDictionary {
     }
 
     static func folder(for language: SpellingLanguage) -> URL {
+        folder(named: language.code)
+    }
+
+    /// Contents/Resources/Dictionaries/<name>, or Resources/Dictionaries/<name> in the source folder.
+    static func folder(named name: String) -> URL {
         let inApp = Bundle.main.resourceURL?
-            .appendingPathComponent("Dictionaries/\(language.code)", isDirectory: true)
+            .appendingPathComponent("Dictionaries/\(name)", isDirectory: true)
         if let inApp, FileManager.default.fileExists(atPath: inApp.path) {
             return inApp
         }
@@ -24,13 +29,26 @@ enum BundledDictionary {
         return URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Resources/Dictionaries/\(language.code)", isDirectory: true)
+            .appendingPathComponent("Resources/Dictionaries/\(name)", isDirectory: true)
     }
 
     private static func read(_ name: String, for language: SpellingLanguage) throws -> String {
-        let url = folder(for: language).appendingPathComponent(name)
+        try read(name, in: folder(for: language))
+    }
+
+    private static func read(_ name: String, in folder: URL) throws -> String {
+        let url = folder.appendingPathComponent(name)
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { throw LoadError.missing(name) }
         return text
+    }
+
+    /// English words, added to the Tamil dictionary when "Accept English words" is on.
+    static func englishWords() throws -> [String] {
+        EnglishWords.words(fromList: try read("english-words.txt", in: folder(named: "en")))
+    }
+
+    static func englishVersion() throws -> String {
+        try read("VERSION", in: folder(named: "en")).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     static func version(for language: SpellingLanguage) throws -> String {

@@ -32,6 +32,7 @@ struct SetupView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Add Tamil to your Mac's spell checker").font(.title3.bold())
                     statusText
+                    englishToggle
                     statusButtons
                 }
             }
@@ -46,12 +47,12 @@ struct SetupView: View {
     @ViewBuilder private var statusText: some View {
         switch model.state {
         case .notInstalled:
-            Text("One click copies a Tamil dictionary of about 83,000 words into your Mac's Spelling folder. "
-                 + "It stays on your Mac: nothing is sent anywhere.")
+            Text("One click copies a Tamil dictionary of about 83,000 words, with English words too, into your "
+                 + "Mac's Spelling folder. It stays on your Mac: nothing is sent anywhere.")
                 .fixedSize(horizontal: false, vertical: true)
         case .installed(let version):
             if model.needsUpdate {
-                Label("An updated dictionary is ready (installed \(version), new \(model.bundledVersion)).",
+                Label("An updated dictionary is ready (installed \(version), new \(model.expectedVersion)).",
                       systemImage: "arrow.down.circle")
             } else {
                 Label("Installed. Dictionary version \(version).", systemImage: "checkmark.circle.fill")
@@ -114,6 +115,20 @@ struct SetupView: View {
         .padding(.top, 4)
     }
 
+    private var englishToggle: some View {
+        @Bindable var bindable = SpellingModel.shared
+        return VStack(alignment: .leading, spacing: 2) {
+            Toggle("Accept English words too", isOn: $bindable.acceptEnglish)
+                .disabled(model.busy)
+            Text("English words you type among Tamil aren't underlined, even when Tamil is your Mac's "
+                 + "only spelling language. Misspelled English words are still underlined.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 2)
+    }
+
     // MARK: Steps 2 and 3
 
     private var stepTurnOn: some View {
@@ -126,8 +141,9 @@ struct SetupView: View {
                     Text(LocalizedStringKey(
                         "Open **Keyboard** settings. Under **Text Input**, click **Edit…** next to Input Sources. "
                         + "Open the **Spelling** menu and choose **Set Up…**. Tick **Tamil** (it may show as "
-                        + "**ta** or **தமிழ்**), then click **Done**. Then choose **Automatic by Language** in the "
-                        + "same menu, or choose Tamil itself if Automatic doesn't pick it up. "
+                        + "**ta** or **தமிழ்**), then click **Done**. Then choose **Tamil** in the same menu. "
+                        + "With **Accept English words too** on, Tamil also covers English, so English words "
+                        + "aren't underlined. **Automatic by Language** works too. "
                         + "Quit and reopen the app you're typing in."))
                         .fixedSize(horizontal: false, vertical: true)
                     Text("The wording can differ a little between macOS versions.")

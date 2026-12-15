@@ -79,6 +79,8 @@ public struct SpellingInstaller: Sendable {
         public let version: String
         public let wordCount: Int
         public let personalWordCount: Int
+        /// English words added to the dictionary, or 0 when English is off.
+        public let englishWordCount: Int
         /// Where another dictionary was moved, if there was one.
         public let backedUpTo: URL?
         /// Whether a second copy went into the spelling service's own container.
@@ -99,10 +101,11 @@ public struct SpellingInstaller: Sendable {
     /// - Parameters:
     ///   - aff: text of the bundled .aff file.
     ///   - dic: the bundled word list.
-    ///   - version: the bundled dictionary version.
+    ///   - version: the version to write into the installed files.
+    ///   - english: English words to accept too, or none to check Tamil only.
     @discardableResult
     public func install(aff: String, dic: HunspellDic, version: String, personal: PersonalWords,
-                        now: Date = Date()) throws -> Summary {
+                        english: [String] = [], now: Date = Date()) throws -> Summary {
         let fm = FileManager.default
         try fm.createDirectory(at: spellingFolder, withIntermediateDirectories: true)
         try fm.createDirectory(at: supportFolder, withIntermediateDirectories: true)
@@ -114,9 +117,11 @@ public struct SpellingInstaller: Sendable {
 
         var merged = dic
         merged.add(personal.words)
+        let englishAdded = merged.add(english).count
         let marker = "\(Self.markerPrefix) Dictionary version \(version). "
             + "Solmark rewrites this file; add your own words in the Solmark app instead."
-        let affText = marker + "\n" + aff.replacingOccurrences(of: "\u{FEFF}", with: "")
+        let cleanAff = aff.replacingOccurrences(of: "\u{FEFF}", with: "")
+        let affText = marker + "\n" + (english.isEmpty ? cleanAff : EnglishWords.aff(addingEnglishTo: cleanAff))
 
         // Write the word list first, so the pair is never left with a new .aff and an old .dic.
         try Data(merged.text.utf8).write(to: dicURL, options: .atomic)
@@ -124,7 +129,8 @@ public struct SpellingInstaller: Sendable {
         try Data(personal.fileText.utf8).write(to: personalWordsURL, options: .atomic)
 
         return Summary(version: version, wordCount: merged.entries.count,
-                       personalWordCount: personal.words.count, backedUpTo: backedUpTo,
+                       personalWordCount: personal.words.count, englishWordCount: englishAdded,
+                       backedUpTo: backedUpTo,
                        containerCopy: copyIntoContainer())
     }
 

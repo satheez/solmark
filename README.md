@@ -59,13 +59,15 @@ xattr -dr com.apple.quarantine /Applications/Solmark.app
 
 Open Solmark. On the **Set Up** page, click **Install Tamil Spelling**. Solmark copies its Tamil dictionary, about 83,000 words, into your Mac's spelling folder.
 
+**Accept English words too** is on unless you turn it off. It adds about 127,000 English words (American and British spellings) to the Tamil dictionary, so English words you type among Tamil aren't underlined. Misspelled English words are still underlined, with suggestions.
+
 ### 2. Turn Tamil on (once)
 
 1. Click **Open Keyboard Settings** in Solmark (or open **System Settings → Keyboard**).
 2. Under **Text Input**, click **Edit…** next to Input Sources.
 3. Open the **Spelling** menu and choose **Set Up…**.
 4. Tick **Tamil** (it may show as **ta** or **தமிழ்**) and click **Done**.
-5. In the same **Spelling** menu, choose **Automatic by Language**, so your Mac checks Tamil in Tamil text and English in English text. If an app doesn't pick Tamil up, choose **Tamil** itself here instead.
+5. In the same **Spelling** menu, choose **Tamil**. With **Accept English words too** on, Tamil also covers English, so this checks both. **Automatic by Language** works too. If English words still get underlined with it, choose **Tamil**.
 6. Quit and reopen the apps you type in.
 
 Back in Solmark, the Set Up page says **macOS lists Tamil as a spelling language**. If it doesn't, click **Check Again**, or restart your Mac and look again.
@@ -116,7 +118,7 @@ The screenshots are taken on GitHub's Macs by `.github/workflows/screenshots.yml
 macOS's spell checker reads Hunspell dictionaries (`.aff` and `.dic` files) from `~/Library/Spelling`, and offers each one as a spelling language in every app once it's ticked under Spelling → Set Up. An Apple engineer [describes this on Apple's developer forums](https://developer.apple.com/forums/thread/694877). Solmark:
 
 1. ships a cleaned-up copy of the open **Thamizha** Tamil dictionary, about 83,600 entries plus affix rules that build their inflected forms;
-2. writes it to `~/Library/Spelling/ta.aff` and `ta.dic`, with your own words added, and marks the files as Solmark's so it never overwrites a dictionary it didn't install. It puts a second copy in the spelling service's own folder, `~/Library/Group Containers/group.com.apple.AppleSpell/Library/Spelling`, where recent macOS versions may look;
+2. writes it to `~/Library/Spelling/ta.aff` and `ta.dic`, with your own words and (unless you turn it off) English words added, and marks the files as Solmark's so it never overwrites a dictionary it didn't install. It puts a second copy in the spelling service's own folder, `~/Library/Group Containers/group.com.apple.AppleSpell/Library/Spelling`, where recent macOS versions may look;
 3. restarts macOS's spelling service (`killall AppleSpell`) so it reads the new files.
 
 The dictionary is a fixed list plus rules, so it doesn't know every inflected form of every word. If a correct word is underlined, add it to **My Words**, and please [report it](https://github.com/satheez/solmark/issues) so it can go into everyone's dictionary.
@@ -124,6 +126,8 @@ The dictionary is a fixed list plus rules, so it doesn't know every inflected fo
 ### The dictionary
 
 The Tamil word list and rules come from the Thamizha Solthiruthi project, by the Thamizha team, under the Mozilla Public License 1.1. Solmark fixes two broken rule groups in it, adds everyday words it was missing and suggestion rules for common letter mix-ups, and removes a few misspellings that had crept in. [Resources/Dictionaries/ta/README.md](Resources/Dictionaries/ta/README.md) lists every change and how to rebuild it.
+
+The English words come from the American and Australian Hunspell dictionaries made from [SCOWL](http://wordlist.aspell.net), under SCOWL's permissive licence, in [Resources/Dictionaries/en](Resources/Dictionaries/en). Every form those dictionaries accept is written out as a plain word, so they fit beside the Tamil rules.
 
 To find words worth adding, run any Tamil text through the checker, no Mac needed:
 
@@ -168,6 +172,7 @@ Sources/SolmarkCore          Tamil text, Hunspell word lists, your words, instal
 Sources/Solmark/Engine       app state, bundled dictionary, checking with NSSpellChecker
 Sources/Solmark/Views        Set Up, Try It, My Words, About
 Resources/Dictionaries/ta    the Tamil dictionary, its licence and Solmark's word lists
+Resources/Dictionaries/en    the English word list and its licence
 Tests                        Swift unit tests and dictionary checks
 scripts                      build, dictionary, screenshot and diagnosis scripts
 docs/screenshots             the screenshots in this README

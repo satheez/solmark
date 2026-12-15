@@ -37,6 +37,27 @@ final class InstallerTests: XCTestCase {
         XCTAssertEqual(installer.loadPersonalWords().words, ["சதீஸ்"])
     }
 
+    func testInstallsWithEnglishWords() throws {
+        var personal = PersonalWords()
+        personal.add("சதீஸ்")
+        let summary = try installer.install(aff: aff, dic: dic, version: "v1+en-v2", personal: personal,
+                                            english: ["hello", "world", "hello"])
+        XCTAssertEqual(installer.state(), .installed(version: "v1+en-v2"))
+        XCTAssertEqual(summary.englishWordCount, 2)
+        XCTAssertEqual(summary.wordCount, 5)
+        XCTAssertEqual(try read(installer.dicURL), "5\nமழை\nதமிழ்/A\nசதீஸ்\nhello\nworld\n")
+        let installedAff = try read(installer.affURL)
+        XCTAssertTrue(installedAff.contains("\nTRY அesianrt"))
+        XCTAssertTrue(installedAff.contains("\nICONV ’ '\n"))
+        XCTAssertEqual(installer.loadPersonalWords().words, ["சதீஸ்"], "English words don't go into My Words")
+    }
+
+    func testWithoutEnglishTheAffIsUnchanged() throws {
+        let summary = try installer.install(aff: aff, dic: dic, version: "v1", personal: PersonalWords())
+        XCTAssertEqual(summary.englishWordCount, 0)
+        XCTAssertFalse(try read(installer.affURL).contains("ICONV"))
+    }
+
     func testNoContainerCopyWithoutTheContainer() throws {
         let summary = try installer.install(aff: aff, dic: dic, version: "v1", personal: PersonalWords())
         XCTAssertEqual(summary.containerCopy, .notNeeded)

@@ -47,6 +47,8 @@ jobs:
           test -s "$APP/Contents/Resources/Dictionaries/ta/ta.dic"
           test -s "$APP/Contents/Resources/Dictionaries/ta/ta.aff"
           test -s "$APP/Contents/Resources/Dictionaries/ta/LICENSE-MPL-1.1.txt"
+          test -s "$APP/Contents/Resources/Dictionaries/en/english-words.txt"
+          test -s "$APP/Contents/Resources/Dictionaries/en/LICENSE-SCOWL.txt"
           plutil -lint "$APP/Contents/Info.plist"
           codesign --verify --deep --strict "$APP"
 

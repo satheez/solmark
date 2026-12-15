@@ -46,6 +46,16 @@ final class SpellingModel {
     private(set) var state: SpellingInstaller.State = .notInstalled
     private(set) var personal = PersonalWords()
     private(set) var bundledVersion = ""
+    private(set) var englishVersion = ""
+    /// Whether Solmark's dictionary also accepts English words, so English typed among Tamil
+    /// isn't underlined. On unless the user turns it off.
+    var acceptEnglish: Bool = UserDefaults.standard.object(forKey: "acceptEnglish") as? Bool ?? true {
+        didSet {
+            guard acceptEnglish != oldValue else { return }
+            UserDefaults.standard.set(acceptEnglish, forKey: "acceptEnglish")
+            if isInstalled { Task { await install() } }
+        }
+    }
     /// The language code macOS's spell checker lists for Tamil, once it has found the dictionary.
     private(set) var systemLanguageCode: String?
     /// The same, from a fresh copy of Solmark, so it sees a dictionary macOS loaded after
@@ -76,8 +86,15 @@ final class SpellingModel {
         return false
     }
 
+    /// The version the installed dictionary should have: the Tamil version, plus the English
+    /// list's version when English is on.
+    var expectedVersion: String {
+        guard acceptEnglish, !englishVersion.isEmpty else { return bundledVersion }
+        return EnglishWords.combinedVersion(tamil: bundledVersion, english: englishVersion)
+    }
+
     var needsUpdate: Bool {
-        if case .installed(let version) = state { return version != bundledVersion }
+        if case .installed(let version) = state { return version != expectedVersion }
         return false
     }
 
@@ -85,6 +102,7 @@ final class SpellingModel {
         state = installer.state()
         personal = installer.loadPersonalWords()
         bundledVersion = (try? BundledDictionary.version(for: language)) ?? ""
+        englishVersion = (try? BundledDictionary.englishVersion()) ?? ""
         systemLanguageCode = SpellingProbe.match(language.code, in: NSSpellChecker.shared.availableLanguages)
         Task { await checkSystem() }
     }
@@ -115,19 +133,25 @@ final class SpellingModel {
         let installer = installer
         let language = language
         let personal = personal
+        let withEnglish = acceptEnglish && !englishVersion.isEmpty
+        let version = expectedVersion
         do {
             // The word list is a few megabytes, so read and write it away from the main thread.
             let summary = try await Task.detached(priority: .userInitiated) {
                 try installer.install(
                     aff: try BundledDictionary.aff(for: language),
                     dic: try BundledDictionary.dic(for: language),
-                    version: try BundledDictionary.version(for: language),
-                    personal: personal)
+                    version: version,
+                    personal: personal,
+                    english: withEnglish ? try BundledDictionary.englishWords() : [])
             }.value
             restartSpelling()
             try? await Task.sleep(for: .seconds(1))
             refresh()
             var text = "Tamil spelling is installed, with \(summary.wordCount.formatted()) words."
+            if summary.englishWordCount > 0 {
+                text += " English words are accepted too."
+            }
             if let backup = summary.backedUpTo {
                 text += " The Tamil dictionary that was there before is saved in \(backup.path)."
             }

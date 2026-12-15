@@ -26,9 +26,9 @@ for arg in "$@"; do
     esac
 done
 
-for f in ta.aff ta.dic VERSION; do
-    if [ ! -f "Resources/Dictionaries/ta/$f" ]; then
-        echo "Resources/Dictionaries/ta/$f is missing. See Resources/Dictionaries/ta/README.md." >&2
+for f in ta/ta.aff ta/ta.dic ta/VERSION en/english-words.txt en/VERSION; do
+    if [ ! -f "Resources/Dictionaries/$f" ]; then
+        echo "Resources/Dictionaries/$f is missing. See the README.md in that folder." >&2
         exit 1
     fi
 done
@@ -40,7 +40,7 @@ BIN_DIR="$(swift build -c release ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} --show-bin-p
 APP="build/$APP_NAME.app"
 echo "▸ Assembling ${APP}…"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Dictionaries/ta"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Dictionaries/ta" "$APP/Contents/Resources/Dictionaries/en"
 cp "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 if [ -n "${SOLMARK_VERSION:-}" ]; then
@@ -55,6 +55,9 @@ else
 fi
 for f in ta.aff ta.dic VERSION LICENSE-MPL-1.1.txt README.md; do
     cp "Resources/Dictionaries/ta/$f" "$APP/Contents/Resources/Dictionaries/ta/$f"
+done
+for f in english-words.txt VERSION LICENSE-SCOWL.txt README.md; do
+    cp "Resources/Dictionaries/en/$f" "$APP/Contents/Resources/Dictionaries/en/$f"
 done
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 xattr -cr "$APP"

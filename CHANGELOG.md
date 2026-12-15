@@ -2,6 +2,11 @@
 
 All notable changes to Solmark. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- English words are accepted too, so English typed among Tamil isn't underlined, even when Tamil is the Mac's only spelling language. About 127,000 words with American and British spellings, from SCOWL. On by default, with a switch on the Set Up page. Misspelled English words still get suggestions.
+- Set Up now suggests choosing Tamil in the Spelling menu, which checks both languages.
+
 ## 0.1.0 – 2026-12-14
 
 The first version.
