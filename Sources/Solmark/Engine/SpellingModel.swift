@@ -45,7 +45,10 @@ final class SpellingModel {
     var section: AppSection = .setup
     private(set) var state: SpellingInstaller.State = .notInstalled
     private(set) var personal = PersonalWords()
+    /// The version of the Tamil dictionary inside Solmark.
     private(set) var bundledVersion = ""
+    /// Languages checked together with Tamil (English), as the user chose them.
+    private(set) var settings = SpellingSettings.default
     /// The language code macOS's spell checker lists for Tamil, once it has found the dictionary.
     private(set) var systemLanguageCode: String?
     /// The same, from a fresh copy of Solmark, so it sees a dictionary macOS loaded after
@@ -76,14 +79,36 @@ final class SpellingModel {
         return false
     }
 
+    /// The installed Tamil dictionary is older than the one inside Solmark.
     var needsUpdate: Bool {
-        if case .installed(let version) = state { return version != bundledVersion }
+        if case .installed(let version) = state {
+            return ExtraLanguage.split(combinedVersion: version).tamil != bundledVersion
+        }
         return false
+    }
+
+    /// The Tamil dictionary version that is installed, without the extra languages.
+    var installedTamilVersion: String? {
+        if case .installed(let version) = state { return ExtraLanguage.split(combinedVersion: version).tamil }
+        return nil
+    }
+
+    /// The extra languages in the installed dictionary.
+    var installedExtras: Set<ExtraLanguage> {
+        if case .installed(let version) = state { return ExtraLanguage.split(combinedVersion: version).extras }
+        return []
+    }
+
+    /// "Tamil and English (US)" and so on, for messages.
+    var languageNames: String {
+        let names = ["Tamil"] + ExtraLanguage.allCases.filter(settings.extraLanguages.contains).map(\.name)
+        return ListFormatter.localizedString(byJoining: names)
     }
 
     func refresh() {
         state = installer.state()
         personal = installer.loadPersonalWords()
+        settings = SpellingSettings.load(from: installer.settingsURL)
         bundledVersion = (try? BundledDictionary.version(for: language)) ?? ""
         systemLanguageCode = SpellingProbe.match(language.code, in: NSSpellChecker.shared.availableLanguages)
         Task { await checkSystem() }
@@ -115,19 +140,28 @@ final class SpellingModel {
         let installer = installer
         let language = language
         let personal = personal
+        let extras = settings.extraLanguages
+        let names = languageNames
         do {
-            // The word list is a few megabytes, so read and write it away from the main thread.
-            let summary = try await Task.detached(priority: .userInitiated) {
-                try installer.install(
+            // The word lists are a few megabytes, so read and write them away from the main thread.
+            let summary = try await Task.detached(priority: .userInitiated) { () throws -> SpellingInstaller.Summary in
+                var extraWords: [String] = []
+                for extra in ExtraLanguage.allCases where extras.contains(extra) {
+                    extraWords += try BundledDictionary.words(for: extra)
+                }
+                return try installer.install(
                     aff: try BundledDictionary.aff(for: language),
                     dic: try BundledDictionary.dic(for: language),
-                    version: try BundledDictionary.version(for: language),
-                    personal: personal)
+                    version: ExtraLanguage.combinedVersion(tamil: try BundledDictionary.version(for: language),
+                                                           extras: extras),
+                    personal: personal,
+                    extraWords: extraWords,
+                    extraTryCharacters: extras.isEmpty ? "" : ExtraLanguage.englishTryCharacters)
             }.value
             restartSpelling()
             try? await Task.sleep(for: .seconds(1))
             refresh()
-            var text = "Tamil spelling is installed, with \(summary.wordCount.formatted()) words."
+            var text = "\(names) spelling is installed, with \(summary.wordCount.formatted()) words."
             if let backup = summary.backedUpTo {
                 text += " The Tamil dictionary that was there before is saved in \(backup.path)."
             }
@@ -182,6 +216,29 @@ final class SpellingModel {
         } else {
             NSWorkspace.shared.open(installer.spellingFolder)
         }
+    }
+
+    // MARK: - Languages
+
+    /// Turns checking an extra language together with Tamil on or off. If the dictionary is
+    /// installed, it is rewritten straight away.
+    func setExtra(_ extra: ExtraLanguage, on: Bool) async {
+        var updated = settings
+        if on { updated.extraLanguages.insert(extra) } else { updated.extraLanguages.remove(extra) }
+        guard updated != settings else { return }
+        do {
+            try updated.save(to: installer.settingsURL)
+            settings = updated
+            if isInstalled { await install() }
+        } catch {
+            notice = Notice(text: "Couldn't save the languages: \(error.localizedDescription)", isError: true)
+        }
+    }
+
+    /// The installed dictionary doesn't have the languages chosen now (for example after an
+    /// update from a version without English).
+    var languagesChanged: Bool {
+        isInstalled && installedExtras != settings.extraLanguages
     }
 
     // MARK: - My words

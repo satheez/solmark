@@ -17,7 +17,7 @@ struct WordsView: View {
                         + "getting a red underline in every app.")
 
                 HStack {
-                    TextField("Add a Tamil word", text: $newWord)
+                    TextField("Add a Tamil or English word", text: $newWord)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit(add)
                     Button("Add", action: add)
@@ -59,7 +59,7 @@ struct WordsView: View {
             case .alreadyAdded(let word):
                 feedback = "\(word) is already in your words."
             case .notATamilWord:
-                feedback = "Type one Tamil word, without spaces, digits or English letters."
+                feedback = "Type one Tamil or English word, without spaces or digits."
             }
         }
     }

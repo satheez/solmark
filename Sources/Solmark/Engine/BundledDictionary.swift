@@ -44,4 +44,20 @@ enum BundledDictionary {
     static func dic(for language: SpellingLanguage) throws -> HunspellDic {
         HunspellDic(text: try read("\(language.code).dic", for: language))
     }
+
+    // MARK: Extra languages (English), in Contents/Resources/Dictionaries/<code>/words.txt
+
+    static func folder(for extra: ExtraLanguage) -> URL {
+        folder(for: .tamil).deletingLastPathComponent()
+            .appendingPathComponent(extra.code, isDirectory: true)
+    }
+
+    /// One word a line.
+    static func words(for extra: ExtraLanguage) throws -> [String] {
+        let url = folder(for: extra).appendingPathComponent("words.txt")
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+            throw LoadError.missing("\(extra.code)/words.txt")
+        }
+        return text.split(whereSeparator: \.isNewline).map(String.init)
+    }
 }

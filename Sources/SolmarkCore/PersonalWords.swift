@@ -21,7 +21,7 @@ public struct PersonalWords: Equatable, Sendable {
     public enum AddResult: Equatable, Sendable {
         case added(String)
         case alreadyAdded(String)
-        /// The text isn't a single Tamil word.
+        /// The text isn't a single Tamil or English word.
         case notATamilWord
     }
 
@@ -30,11 +30,23 @@ public struct PersonalWords: Equatable, Sendable {
     @discardableResult
     public mutating func add(_ text: String) -> AddResult {
         let word = TamilText.normalized(text)
-        guard TamilText.isWord(word) else { return .notATamilWord }
+        guard TamilText.isWord(word) || Self.isEnglishWord(word) else { return .notATamilWord }
         guard !words.contains(word) else { return .alreadyAdded(word) }
         words.append(word)
         words.sort(by: Self.tamilOrder)
         return .added(word)
+    }
+
+    /// An English word, name or short form, such as "Satheez", "eFutures" or "don't": English
+    /// letters, with ' or - inside. English words are accepted too, since Solmark can check
+    /// English with Tamil.
+    public static func isEnglishWord(_ text: String) -> Bool {
+        guard let first = text.unicodeScalars.first, let last = text.unicodeScalars.last,
+              text.count <= 40 else { return false }
+        let letters = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+        let inside = letters.union(CharacterSet(charactersIn: "'-"))
+        return letters.contains(first) && letters.contains(last)
+            && text.unicodeScalars.allSatisfy(inside.contains)
     }
 
     public mutating func remove(_ word: String) {
@@ -42,7 +54,7 @@ public struct PersonalWords: Equatable, Sendable {
     }
 
     public var fileText: String {
-        "# Solmark: my words. One Tamil word per line.\n" + words.map { $0 + "\n" }.joined()
+        "# Solmark: my words. One Tamil or English word per line.\n" + words.map { $0 + "\n" }.joined()
     }
 
     /// Tamil dictionary order where the system knows it (அ ஆ … க ங ச …), otherwise Unicode order.

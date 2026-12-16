@@ -56,6 +56,14 @@ fi
 for f in ta.aff ta.dic VERSION LICENSE-MPL-1.1.txt README.md; do
     cp "Resources/Dictionaries/ta/$f" "$APP/Contents/Resources/Dictionaries/ta/$f"
 done
+# English word lists, added to the Tamil dictionary when English is ticked (see
+# scripts/prepare-english.py).
+for code in en_US en_GB; do
+    mkdir -p "$APP/Contents/Resources/Dictionaries/$code"
+    for f in words.txt VERSION LICENSE.txt; do
+        cp "Resources/Dictionaries/$code/$f" "$APP/Contents/Resources/Dictionaries/$code/$f"
+    done
+done
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 xattr -cr "$APP"
 

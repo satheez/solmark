@@ -111,3 +111,61 @@ final class InstallerTests: XCTestCase {
         XCTAssertEqual(SpellingInstaller.version(fromMarker: "# Installed by Solmark."), "unknown")
     }
 }
+
+/// Checking Tamil and English together.
+final class ExtraLanguageTests: XCTestCase {
+    private var home: URL!
+    private var installer: SpellingInstaller!
+
+    override func setUpWithError() throws {
+        home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("solmark-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        installer = SpellingInstaller(language: .tamil, home: home)
+    }
+
+    override func tearDownWithError() throws {
+        try FileManager.default.removeItem(at: home)
+    }
+
+    func testEnglishWordsAreAddedWithoutFlags() throws {
+        let dic = HunspellDic(entries: ["மழை", "தமிழ்/A"])
+        let version = ExtraLanguage.combinedVersion(tamil: "2025.05.10-abc", extras: [.englishGB, .englishUS])
+        let summary = try installer.install(
+            aff: "SET UTF-8\nTRY அ\n", dic: dic, version: version, personal: PersonalWords(),
+            extraWords: ["hello", "colour", "மழை"], extraTryCharacters: "ea")
+
+        XCTAssertEqual(version, "2025.05.10-abc+en_US+en_GB")
+        XCTAssertEqual(installer.state(), .installed(version: version))
+        // மழை is already there, so it isn't added twice.
+        XCTAssertEqual(summary.wordCount, 4)
+        let dicText = try String(contentsOf: installer.dicURL, encoding: .utf8)
+        XCTAssertEqual(dicText, "4\nமழை\nதமிழ்/A\nhello\ncolour\n")
+        let affText = try String(contentsOf: installer.affURL, encoding: .utf8)
+        XCTAssertTrue(affText.contains("\nTRY அea\n"))
+    }
+
+    func testTryLineIsAddedWhenMissing() {
+        XCTAssertEqual(SpellingInstaller.addingTryCharacters("ab", to: "SET UTF-8\nREP 0\n"), "SET UTF-8\nTRY ab\nREP 0\n")
+        XCTAssertEqual(SpellingInstaller.addingTryCharacters("", to: "SET UTF-8\n"), "SET UTF-8\n")
+        XCTAssertEqual(SpellingInstaller.addingTryCharacters("ab", to: "TRY ba"), "TRY ba")
+    }
+
+    func testCombinedVersionRoundTrip() {
+        let split = ExtraLanguage.split(combinedVersion: "2025.05.10-abc+en_GB")
+        XCTAssertEqual(split.tamil, "2025.05.10-abc")
+        XCTAssertEqual(split.extras, [.englishGB])
+        XCTAssertEqual(ExtraLanguage.split(combinedVersion: "2025.05.10-abc").extras, [])
+        XCTAssertEqual(ExtraLanguage.combinedVersion(tamil: "v1", extras: []), "v1")
+    }
+
+    func testSettingsDefaultToBothEnglishesAndAreSaved() throws {
+        XCTAssertEqual(SpellingSettings.load(from: installer.settingsURL), .default)
+        XCTAssertEqual(SpellingSettings.default.extraLanguages, [.englishUS, .englishGB])
+        let mine = SpellingSettings(extraLanguages: [.englishGB])
+        try mine.save(to: installer.settingsURL)
+        XCTAssertEqual(SpellingSettings.load(from: installer.settingsURL), mine)
+        try SpellingSettings(extraLanguages: []).save(to: installer.settingsURL)
+        XCTAssertEqual(SpellingSettings.load(from: installer.settingsURL).extraLanguages, [])
+    }
+}
