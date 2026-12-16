@@ -81,10 +81,53 @@ def test_words() -> None:
         check(right in top, f"{wrong}: expected {right} in the first two suggestions, got {top}")
 
 
+# Tamil and English together: the Tamil dictionary with the English word lists added, the way
+# the app installs it when English is ticked.
+ENGLISH_ACCEPT = "see you at the meeting tomorrow colour color organise organize Hello don't children".split()
+ENGLISH_SUGGEST = {"tomorow": "tomorrow", "recieve": "receive", "beleive": "believe"}
+ENGLISH_TRY = "esianrtolcdugmphbyfvkwzxqjESIANRTOLCDUGMPHBYFVKWZXQJ'"
+
+
+def test_with_english() -> None:
+    import tempfile
+
+    for code in ("en_US", "en_GB"):
+        folder = ROOT / "Resources" / "Dictionaries" / code
+        words = (folder / "words.txt").read_text(encoding="utf-8").splitlines()
+        check(len(words) > 100_000, f"{code}/words.txt has only {len(words)} words")
+        check(all(w and not w[0].isdigit() for w in words), f"{code}/words.txt has empty lines or numbers")
+        check(re.fullmatch(r"\d{4}\.\d{2}\.\d{2}\n", (folder / "VERSION").read_text()) is not None,
+              f"{code}/VERSION is malformed")
+
+    aff_lines = (FOLDER / "ta.aff").read_text(encoding="utf-8").split("\n")
+    for i, line in enumerate(aff_lines):
+        if line.startswith("TRY "):
+            aff_lines[i] = line + "".join(c for c in ENGLISH_TRY if c not in line[4:])
+    entries = [l for l in (FOLDER / "ta.dic").read_text(encoding="utf-8").splitlines()[1:] if l]
+    stems = {e.split("/")[0] for e in entries}
+    for code in ("en_US", "en_GB"):
+        for word in (ROOT / "Resources" / "Dictionaries" / code / "words.txt").read_text(encoding="utf-8").splitlines():
+            if word not in stems:
+                stems.add(word)
+                entries.append(word)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "ta.aff").write_text("\n".join(aff_lines), encoding="utf-8")
+        (Path(tmp) / "ta.dic").write_text(f"{len(entries)}\n" + "\n".join(entries) + "\n", encoding="utf-8")
+        d = Dictionary.from_files(str(Path(tmp) / "ta"))
+        for word in ACCEPT + ENGLISH_ACCEPT:
+            check(d.lookup(word), f"with English: rejects {word}")
+        for wrong, right in {**SUGGEST, **ENGLISH_SUGGEST}.items():
+            check(not d.lookup(wrong), f"with English: accepts the misspelling {wrong}")
+            top = list(d.suggest(wrong))[:2]
+            check(right in top, f"with English: {wrong}: expected {right} in the first two suggestions, got {top}")
+
+
 if __name__ == "__main__":
     test_files()
     test_words()
+    test_with_english()
     if failures:
         print("\n".join("✗ " + f for f in failures))
         sys.exit(1)
-    print(f"✓ dictionary checks passed ({len(ACCEPT)} words, {len(SUGGEST)} misspellings)")
+    print(f"✓ dictionary checks passed ({len(ACCEPT)} words, {len(SUGGEST)} misspellings), "
+          f"and with English ({len(ENGLISH_ACCEPT)} words, {len(ENGLISH_SUGGEST)} misspellings)")

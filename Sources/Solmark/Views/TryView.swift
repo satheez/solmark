@@ -4,8 +4,9 @@ import SolmarkCore
 
 struct TryView: View {
     /// A few everyday sentences with common mistakes: ழ/ள/ல, ன/ண and ர/ற mix-ups.
+    /// English words in it are checked too, when English is ticked on the Set Up page.
     static let sample = "வனக்கம்! நேற்று மாலை மளை பெய்தது. நான் தன்னீர் குடித்துவிட்டு பல்ளிக்குச் சென்றேன். "
-        + "என் நன்பர்கள் அங்கே காத்திருந்தனர். நன்ரி."
+        + "என் நன்பர்கள் அங்கே காத்திருந்தனர். நன்ரி. See you at the meeting tomorow."
 
     private var model: SpellingModel { .shared }
     @State private var text = TryView.sample
@@ -17,8 +18,9 @@ struct TryView: View {
             VStack(alignment: .leading, spacing: 14) {
                 PageHeader(
                     title: "Try it",
-                    subtitle: "Type or paste Tamil here. The red underlines come from macOS itself, so you'll see the "
-                        + "same ones in Mail, Notes, Pages and Safari. Right-click a word for suggestions.")
+                    subtitle: "Type or paste Tamil, and English if it's ticked on the Set Up page. The red underlines "
+                        + "come from macOS itself, so you'll see the same ones in Mail, Notes, Pages and Safari. "
+                        + "Right-click a word for suggestions.")
 
                 if model.systemLanguageCode == nil {
                     notLoaded
@@ -79,9 +81,10 @@ struct TryView: View {
 
     private var summary: String? {
         guard checkedText != nil else { return nil }
-        let words = TamilText.words(in: text).count
+        // Tamil and English words. A Tamil letter with its vowel sign is one Character.
+        let words = text.split { !($0.isLetter || $0 == "'") }.count
         switch findings.count {
-        case 0: return "No mistakes found in \(words) Tamil words."
+        case 0: return "No mistakes found in \(words) words."
         case 1: return "1 word to check, out of \(words)."
         default: return "\(findings.count) words to check, out of \(words)."
         }

@@ -24,10 +24,14 @@ final class WordListTests: XCTestCase {
         var words = PersonalWords()
         XCTAssertEqual(words.add("  சதீஸ் "), .added("சதீஸ்"))
         XCTAssertEqual(words.add("சதீஸ்"), .alreadyAdded("சதீஸ்"))
-        XCTAssertEqual(words.add("Satheez"), .notATamilWord)
+        // English names and words are accepted too, since English can be checked with Tamil.
+        XCTAssertEqual(words.add("Satheez"), .added("Satheez"))
+        XCTAssertEqual(words.add("don't"), .added("don't"))
+        XCTAssertEqual(words.add("abc123"), .notATamilWord)
+        XCTAssertEqual(words.add("-abc"), .notATamilWord)
         XCTAssertEqual(words.add("இரண்டு சொல்"), .notATamilWord)
-        XCTAssertEqual(words.words, ["சதீஸ்"])
-        words.remove("சதீஸ்")
+        XCTAssertEqual(Set(words.words), ["சதீஸ்", "Satheez", "don't"])
+        for word in ["சதீஸ்", "Satheez", "don't"] { words.remove(word) }
         XCTAssertEqual(words.words, [])
     }
 

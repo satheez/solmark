@@ -36,6 +36,8 @@ public struct SpellingInstaller: Sendable {
     public var affURL: URL { spellingFolder.appendingPathComponent("\(language.code).aff") }
     public var dicURL: URL { spellingFolder.appendingPathComponent("\(language.code).dic") }
     public var personalWordsURL: URL { supportFolder.appendingPathComponent("my-words-\(language.code).txt") }
+    /// Which extra languages to check with Tamil.
+    public var settingsURL: URL { supportFolder.appendingPathComponent("settings.json") }
     public var backupFolder: URL { supportFolder.appendingPathComponent("Backup", isDirectory: true) }
 
     public enum State: Equatable, Sendable {
@@ -99,9 +101,15 @@ public struct SpellingInstaller: Sendable {
     /// - Parameters:
     ///   - aff: text of the bundled .aff file.
     ///   - dic: the bundled word list.
-    ///   - version: the bundled dictionary version.
+    ///   - version: the bundled dictionary version (with the extra languages, see
+    ///     `ExtraLanguage.combinedVersion`).
+    ///   - extraWords: words of other languages to accept too, such as English. They are added
+    ///     without affix flags, so the Tamil rules never apply to them.
+    ///   - extraTryCharacters: letters to add to the .aff file's TRY line, so typos in those
+    ///     words get suggestions too.
     @discardableResult
     public func install(aff: String, dic: HunspellDic, version: String, personal: PersonalWords,
+                        extraWords: [String] = [], extraTryCharacters: String = "",
                         now: Date = Date()) throws -> Summary {
         let fm = FileManager.default
         try fm.createDirectory(at: spellingFolder, withIntermediateDirectories: true)
@@ -114,9 +122,11 @@ public struct SpellingInstaller: Sendable {
 
         var merged = dic
         merged.add(personal.words)
+        merged.add(extraWords)
         let marker = "\(Self.markerPrefix) Dictionary version \(version). "
             + "Solmark rewrites this file; add your own words in the Solmark app instead."
-        let affText = marker + "\n" + aff.replacingOccurrences(of: "\u{FEFF}", with: "")
+        let cleanAff = aff.replacingOccurrences(of: "\u{FEFF}", with: "")
+        let affText = marker + "\n" + Self.addingTryCharacters(extraTryCharacters, to: cleanAff)
 
         // Write the word list first, so the pair is never left with a new .aff and an old .dic.
         try Data(merged.text.utf8).write(to: dicURL, options: .atomic)
@@ -126,6 +136,24 @@ public struct SpellingInstaller: Sendable {
         return Summary(version: version, wordCount: merged.entries.count,
                        personalWordCount: personal.words.count, backedUpTo: backedUpTo,
                        containerCopy: copyIntoContainer())
+    }
+
+    /// Adds letters to the TRY line (the letters Hunspell tries when it suggests fixes), keeping
+    /// the ones already there first. Adds a TRY line if there is none.
+    static func addingTryCharacters(_ letters: String, to aff: String) -> String {
+        guard !letters.isEmpty else { return aff }
+        var lines = aff.components(separatedBy: "\n")
+        if let index = lines.firstIndex(where: { $0.hasPrefix("TRY ") }) {
+            var tryLine = lines[index]
+            for letter in letters where !tryLine.dropFirst(4).contains(letter) {
+                tryLine.append(letter)
+            }
+            lines[index] = tryLine
+        } else {
+            let afterSet = (lines.firstIndex { $0.hasPrefix("SET ") }).map { $0 + 1 } ?? 0
+            lines.insert("TRY " + letters, at: afterSet)
+        }
+        return lines.joined(separator: "\n")
     }
 
     /// Copies the installed pair into the spelling service's container. Best effort: a failure

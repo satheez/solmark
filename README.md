@@ -29,6 +29,7 @@ Macs check spelling in dozens of languages, but not Tamil. Type Tamil in Mail or
 Solmark adds Tamil to the Mac's own spell checker. After a one-time setup, every app that checks spelling checks Tamil too, with the same red underlines and right-click suggestions you get for English.
 
 - **Works everywhere.** Solmark doesn't check text itself. It gives macOS a Tamil dictionary, and macOS does the rest in every app.
+- **Tamil and English together.** macOS checks one spelling language at a time, so with Tamil chosen every English word would be underlined. Solmark can add English (US, UK or both) to its Tamil dictionary, so text that mixes Tamil and English is checked in both.
 - **Knows Tamil mix-ups.** Suggestions cover the letters Tamil writers mix up most: ழ ள ல, ந ன ண and ர ற. "மளை" suggests "மழை", "தன்னீர்" suggests "தண்ணீர்".
 - **Your own words.** Add names, places and terms once, and no app underlines them again.
 - **Safe to try.** Remove it with one click. A Tamil dictionary you already had is backed up and put back.
@@ -59,13 +60,15 @@ xattr -dr com.apple.quarantine /Applications/Solmark.app
 
 Open Solmark. On the **Set Up** page, click **Install Tamil Spelling**. Solmark copies its Tamil dictionary, about 83,000 words, into your Mac's spelling folder.
 
+Under **Check English too**, tick the English you write: **English (US)** (color, organize), **English (UK)** (colour, organise), or both to accept either spelling. Both are ticked at first. Solmark adds about 124,000 English words to the Tamil dictionary, so with Tamil chosen, English words in the same text are checked instead of all being underlined. Untick both to check Tamil only. Changes apply straight away.
+
 ### 2. Turn Tamil on (once)
 
 1. Click **Open Keyboard Settings** in Solmark (or open **System Settings → Keyboard**).
 2. Under **Text Input**, click **Edit…** next to Input Sources.
 3. Open the **Spelling** menu and choose **Set Up…**.
 4. Tick **Tamil** (it may show as **ta** or **தமிழ்**) and click **Done**.
-5. In the same **Spelling** menu, choose **Automatic by Language**, so your Mac checks Tamil in Tamil text and English in English text. If an app doesn't pick Tamil up, choose **Tamil** itself here instead.
+5. In the same **Spelling** menu, choose **Tamil**. With English ticked in Solmark, this checks Tamil and English together. (**Automatic by Language** works too, but it picks one language per paragraph, so in mixed text one of the two gets underlined.)
 6. Quit and reopen the apps you type in.
 
 Back in Solmark, the Set Up page says **macOS lists Tamil as a spelling language**. If it doesn't, click **Check Again**, or restart your Mac and look again.
@@ -77,14 +80,14 @@ Type Tamil in Mail, Notes, Pages, TextEdit, Messages, Safari or any other app th
 - **Red underline:** the word isn't in the dictionary.
 - **Fix it:** Control-click (or right-click) the word. Suggestions are at the top of the menu. Click one to replace the word.
 - **Jump between mistakes:** press **⌘;** to go to the next misspelled word.
-- **Check a whole document:** press **⌘:** (or **Edit → Spelling and Grammar → Show Spelling and Grammar**). You can pick **Tamil** in that window's language menu if Automatic picked another language.
+- **Check a whole document:** press **⌘:** (or **Edit → Spelling and Grammar → Show Spelling and Grammar**). You can pick **Tamil** in that window's language menu if another language is chosen.
 - **No underlines at all?** In that app, make sure **Edit → Spelling and Grammar → Check Spelling While Typing** is ticked.
 
 You don't need Solmark open for any of this. The checking is done by macOS. Open Solmark only to install, update, remove or change your words.
 
 ### 4. Add your own words
 
-When a correct word is underlined, usually a name, a place or a new term, add it on the **My Words** page. It goes into the dictionary straight away, so no app underlines it again.
+When a correct word is underlined, usually a name, a place or a new term, add it on the **My Words** page. Tamil and English words both work. It goes into the dictionary straight away, so no app underlines it again.
 
 macOS's own **Learn Spelling** in the right-click menu works too, but those words stay in macOS's list. Words in **My Words** are part of Solmark's dictionary, kept in one place you can see and edit.
 
@@ -106,6 +109,7 @@ The screenshots are taken on GitHub's Macs by `.github/workflows/screenshots.yml
 
 ## Troubleshooting
 
+- **English words are underlined in Tamil text.** Tick **English (US)** or **English (UK)** under **Check English too** on the Set Up page, and choose **Tamil** in the Spelling menu (step 2).
 - **An app doesn't underline Tamil.** Check **Edit → Spelling and Grammar → Check Spelling While Typing** in that app, then quit and reopen it.
 - **Solmark says macOS doesn't list Tamil yet.** Make sure Tamil is ticked under **Spelling → Set Up…** (step 2), click **Restart Spelling**, then **Check Again**. If it still isn't listed, restart your Mac.
 - **Still nothing?** Run `./scripts/diagnose-spelling.sh` from the source folder. It only reads, and prints what macOS's spell checker can see. Add its output to an [issue](https://github.com/satheez/solmark/issues).
@@ -118,6 +122,8 @@ macOS's spell checker reads Hunspell dictionaries (`.aff` and `.dic` files) from
 1. ships a cleaned-up copy of the open **Thamizha** Tamil dictionary, about 83,600 entries plus affix rules that build their inflected forms;
 2. writes it to `~/Library/Spelling/ta.aff` and `ta.dic`, with your own words added, and marks the files as Solmark's so it never overwrites a dictionary it didn't install. It puts a second copy in the spelling service's own folder, `~/Library/Group Containers/group.com.apple.AppleSpell/Library/Spelling`, where recent macOS versions may look;
 3. restarts macOS's spelling service (`killall AppleSpell`) so it reads the new files.
+
+To check Tamil and English together, Solmark adds the English words you tick to the same `ta.dic`, as plain words without Tamil affix flags, and adds English letters to the `.aff` file's `TRY` line so English typos get suggestions too. The English lists are SCOWL's Hunspell dictionaries (en_US and en_GB, size 60, MIT and BSD licences) with every inflected form written out by `scripts/prepare-english.py`; they're in `Resources/Dictionaries/en_US` and `en_GB`.
 
 The dictionary is a fixed list plus rules, so it doesn't know every inflected form of every word. If a correct word is underlined, add it to **My Words**, and please [report it](https://github.com/satheez/solmark/issues) so it can go into everyone's dictionary.
 
@@ -134,7 +140,7 @@ python3 scripts/check-words.py some-tamil-text.txt
 
 ## Privacy
 
-Solmark has no account, no analytics and no update checks, and it makes no network connections. It writes two files to `~/Library/Spelling` and keeps your word list in `~/Library/Application Support/Solmark`. It never needs an administrator password.
+Solmark has no account, no analytics and no update checks, and it makes no network connections. It writes two files to `~/Library/Spelling` and keeps your word list and language choices in `~/Library/Application Support/Solmark`. It never needs an administrator password.
 
 ## Build from source
 
@@ -168,6 +174,7 @@ Sources/SolmarkCore          Tamil text, Hunspell word lists, your words, instal
 Sources/Solmark/Engine       app state, bundled dictionary, checking with NSSpellChecker
 Sources/Solmark/Views        Set Up, Try It, My Words, About
 Resources/Dictionaries/ta    the Tamil dictionary, its licence and Solmark's word lists
+Resources/Dictionaries/en_US, en_GB   English word lists added when English is ticked
 Tests                        Swift unit tests and dictionary checks
 scripts                      build, dictionary, screenshot and diagnosis scripts
 docs/screenshots             the screenshots in this README
@@ -188,4 +195,4 @@ Wrong underlines, missing words and ideas are welcome in [Issues](https://github
 
 ## Licence
 
-The app is MIT. See [LICENSE](LICENSE). The Tamil dictionary is under the Mozilla Public License 1.1. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The app is MIT. See [LICENSE](LICENSE). The Tamil dictionary is under the Mozilla Public License 1.1, and the English word lists come from SCOWL under MIT and BSD licences. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -14,6 +14,7 @@ struct SetupView: View {
                         + "Safari and most other apps underline Tamil spelling mistakes and suggest fixes.")
 
                 status
+                languages
                 stepTurnOn
                 stepTry
                 troubleshooting
@@ -49,12 +50,16 @@ struct SetupView: View {
             Text("One click copies a Tamil dictionary of about 83,000 words into your Mac's Spelling folder. "
                  + "It stays on your Mac: nothing is sent anywhere.")
                 .fixedSize(horizontal: false, vertical: true)
-        case .installed(let version):
+        case .installed:
+            let version = model.installedTamilVersion ?? ""
             if model.needsUpdate {
                 Label("An updated dictionary is ready (installed \(version), new \(model.bundledVersion)).",
                       systemImage: "arrow.down.circle")
+            } else if model.languagesChanged {
+                Label("Click Update to check \(model.languageNames) together.", systemImage: "arrow.down.circle")
             } else {
-                Label("Installed. Dictionary version \(version).", systemImage: "checkmark.circle.fill")
+                Label("Installed: \(model.languageNames). Tamil dictionary version \(version).",
+                      systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
             }
             if model.systemLanguageCode != nil {
@@ -93,7 +98,7 @@ struct SetupView: View {
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
                 case .installed:
-                    if model.needsUpdate {
+                    if model.needsUpdate || model.languagesChanged {
                         Button("Update") { Task { await model.install() } }
                             .buttonStyle(.borderedProminent)
                     }
@@ -114,6 +119,54 @@ struct SetupView: View {
         .padding(.top, 4)
     }
 
+    // MARK: Languages checked together
+
+    private var languages: some View {
+        Card {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: "character.bubble")
+                    .font(.system(size: 18))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Check English too").font(.title3.bold())
+                    Text("macOS checks spelling in one language at a time, so with Tamil chosen every English word "
+                         + "gets a red underline. Solmark can add English words to its Tamil dictionary, so Tamil "
+                         + "and English in the same text are both checked, with Tamil chosen.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Toggle(isOn: .constant(true)) {
+                            languageLabel("Tamil", detail: "தமிழ், always")
+                        }
+                        .disabled(true)
+                        ForEach(ExtraLanguage.allCases) { extra in
+                            Toggle(isOn: Binding(
+                                get: { model.settings.extraLanguages.contains(extra) },
+                                set: { on in Task { await model.setExtra(extra, on: on) } })) {
+                                languageLabel(extra.name, detail: extra.example)
+                            }
+                            .disabled(model.busy)
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                    .padding(.top, 2)
+                    Text("Tick both Englishes to accept either spelling. Changes apply straight away"
+                         + (model.isInstalled ? "." : ", once Tamil spelling is installed."))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private func languageLabel(_ name: String, detail: String) -> some View {
+        HStack(spacing: 6) {
+            Text(name)
+            Text(detail).foregroundStyle(.secondary)
+        }
+    }
+
     // MARK: Steps 2 and 3
 
     private var stepTurnOn: some View {
@@ -126,8 +179,8 @@ struct SetupView: View {
                     Text(LocalizedStringKey(
                         "Open **Keyboard** settings. Under **Text Input**, click **Edit…** next to Input Sources. "
                         + "Open the **Spelling** menu and choose **Set Up…**. Tick **Tamil** (it may show as "
-                        + "**ta** or **தமிழ்**), then click **Done**. Then choose **Automatic by Language** in the "
-                        + "same menu, or choose Tamil itself if Automatic doesn't pick it up. "
+                        + "**ta** or **தமிழ்**), then click **Done**. Then choose **Tamil** in the same menu: with "
+                        + "English ticked above, it checks Tamil and English together. "
                         + "Quit and reopen the app you're typing in."))
                         .fixedSize(horizontal: false, vertical: true)
                     Text("The wording can differ a little between macOS versions.")
