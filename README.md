@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/set-up.png" width="720" alt="Solmark's Set Up page, with the Install Tamil Spelling button and the steps to turn Tamil on">
+  <img src="docs/screenshots/set-up.png" width="720" alt="Solmark's Set Up page, with the Install Tamil Spelling button and the choice of English to check too">
 </p>
 
 ## Why Solmark
@@ -107,13 +107,9 @@ If a common, correctly spelled word is underlined, please [report it](https://gi
 
 ## Screenshots
 
-| Set Up | Try It |
-| --- | --- |
-| <img src="docs/screenshots/set-up.png" width="420" alt="Set Up page"> | <img src="docs/screenshots/try-it.png" width="420" alt="Try It page, with sample sentences to check"> |
-
-| My Words | About |
-| --- | --- |
-| <img src="docs/screenshots/my-words.png" width="420" alt="My Words page with five Tamil place names and a name"> | <img src="docs/screenshots/about.png" width="420" alt="About page with the dictionary credits"> |
+| Set Up | My Words | About |
+| --- | --- | --- |
+| <img src="docs/screenshots/set-up.png" width="280" alt="Set Up page, with Tamil, English (US) and English (UK)"> | <img src="docs/screenshots/my-words.png" width="280" alt="My Words page with five Tamil place names and a name"> | <img src="docs/screenshots/about.png" width="280" alt="About page with the dictionary credits"> |
 
 The screenshots are taken on GitHub's Macs by `.github/workflows/screenshots.yml`, using `scripts/take-screenshots.sh`.
 

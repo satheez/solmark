@@ -53,7 +53,7 @@ jobs:
           path: docs/screenshots
       - name: Commit the pictures to this branch
         run: |
-          git add docs/screenshots
+          git add -u docs/screenshots   # only the pictures the README uses
           if git diff --cached --quiet; then echo "The pictures haven't changed."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
