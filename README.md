@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/set-up.png" width="720" alt="Solmark's Set Up page, with the Install Tamil Spelling button and the steps to turn Tamil on">
+  <img src="docs/screenshots/set-up.png" width="720" alt="Solmark's Set Up page, with the Install Tamil Spelling button and the choice of English to check too">
 </p>
 
 ## Why Solmark
@@ -37,7 +37,13 @@ Solmark adds Tamil to the Mac's own spell checker. After a one-time setup, every
 
 ## Install
 
-Download the latest version from the [Releases page](https://github.com/satheez/solmark/releases/latest).
+Download the latest version from the [Releases page](https://github.com/satheez/solmark/releases/latest), or install it with [Homebrew](https://brew.sh):
+
+```bash
+brew install --cask satheez/tap/solmark
+```
+
+With Homebrew, carry on from step 3 below.
 
 Needs **macOS 14 Sonoma or later**. Works on Apple silicon and Intel Macs.
 
@@ -103,7 +109,7 @@ If a common, correctly spelled word is underlined, please [report it](https://gi
 
 | Set Up | My Words | About |
 | --- | --- | --- |
-| <img src="docs/screenshots/set-up.png" width="280" alt="Set Up page"> | <img src="docs/screenshots/my-words.png" width="280" alt="My Words page with five Tamil place names and a name"> | <img src="docs/screenshots/about.png" width="280" alt="About page with the dictionary credits"> |
+| <img src="docs/screenshots/set-up.png" width="280" alt="Set Up page, with Tamil, English (US) and English (UK)"> | <img src="docs/screenshots/my-words.png" width="280" alt="My Words page with five Tamil place names and a name"> | <img src="docs/screenshots/about.png" width="280" alt="About page with the dictionary credits"> |
 
 The screenshots are taken on GitHub's Macs by `.github/workflows/screenshots.yml`, using `scripts/take-screenshots.sh`.
 

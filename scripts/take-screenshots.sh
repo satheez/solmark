@@ -11,7 +11,18 @@ mkdir -p "$OUT"
 
 swiftc -O -o build/window-id scripts/window-id.swift
 
+# The file name the README uses for each section
+name_of() {
+    case "$1" in
+        setup) echo set-up ;;
+        tryIt) echo try-it ;;
+        myWords) echo my-words ;;
+        *) echo "$1" ;;
+    esac
+}
+
 for section in ${SECTIONS:-setup tryIt myWords about}; do
+    name="$(name_of "$section")"
     pkill -x Solmark 2>/dev/null || true
     sleep 1
     open -n "$APP" --args --section "$section"
@@ -23,8 +34,8 @@ for section in ${SECTIONS:-setup tryIt myWords about}; do
     done
     [ -n "$id" ] || { echo "Solmark's window didn't appear" >&2; exit 1; }
     sleep 3   # let the page finish drawing
-    screencapture -o -x -l "$id" "$OUT/$section.png"
-    [ -n "${DEBUG_SHOTS:-}" ] && screencapture -x "$OUT/screen-$section.png"
-    echo "✓ $OUT/$section.png"
+    screencapture -o -x -l "$id" "$OUT/$name.png"
+    [ -n "${DEBUG_SHOTS:-}" ] && screencapture -x "$OUT/screen-$name.png"
+    echo "✓ $OUT/$name.png"
 done
 pkill -x Solmark 2>/dev/null || true
