@@ -1,8 +1,15 @@
 name: Screenshots
 
 # Builds Solmark and screenshots each section, as a downloadable artifact.
+# To update the README pictures, run it by hand on a branch with "commit" ticked: the new pictures
+# are committed to that branch, ready for a pull request.
 on:
   workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit the new pictures to this branch"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -31,3 +38,24 @@ jobs:
         with:
           name: screenshots
           path: docs/screenshots/*.png
+
+  commit:
+    needs: screenshots
+    if: ${{ inputs.commit && github.ref_name != 'main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          path: docs/screenshots
+      - name: Commit the pictures to this branch
+        run: |
+          git add docs/screenshots
+          if git diff --cached --quiet; then echo "The pictures haven't changed."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update README screenshots"
+          git push
